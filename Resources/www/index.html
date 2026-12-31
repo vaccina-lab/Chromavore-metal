@@ -3309,5 +3309,132 @@ body.cv-sleek[data-cvtheme="ocean"]{--bg:#071019;--bg2:#0a1622;--panel:#0e1c2b;-
   hdr.appendChild(wrap);
 })();
 </script>
+<script>
+/* CHROMAVORE native-media adapter (Option 2). Additive: when the WKWebView bridge is present,
+   import/camera/mic/export route through native iOS services; otherwise the web paths stand. */
+(function(){
+  var B = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bridge;
+  function post(m){ try{ B.postMessage(m); }catch(e){} }
+  window.__cvNativeMode = B ? "native" : "web";
+  window.__cvNative = {
+    onPick: function(m){
+      var items = m.items || []; if(!items.length) return;
+      items.forEach(function(it, idx){
+        var src = it.dataURL || it.url; if(!src) return;
+        fetch(src).then(function(r){ return r.blob(); }).then(function(b){
+          var type = b.type || (it.kind === "video" ? "video/mp4" : it.kind === "gif" ? "image/gif" : "image/jpeg");
+          var f = new File([b], it.name || "pick", {type: type});
+          loadFileAsSource(f, !!m.asLayer || idx > 0);
+        }).catch(function(){ toast("import failed"); });
+      });
+    },
+    onCamCaps: function(c){ camCaps = c; syncCamUI(); },
+    onCamState: function(s){ if(!s.on) nativeCamOff(); if(s.error) toast("camera: " + s.error); },
+    onAudio: function(m){ nativeBins = m.bins; },
+    onAudioState: function(s){ if(!s.on && audioReady && window.__cvNativeMode === "native"){ /* native stopped */ } },
+    onAudioError: function(m){ nativeAudio = false; audioReady = false; S.audio = false;
+      $("togAudio2").classList.remove("on"); $("tAudio").classList.remove("on"); toast("mic: " + m.msg); },
+    onRecState: function(s){},
+    onRecDone: function(m){
+      var was = nativeRec ? nativeRec.was : true;
+      nativeRec = null; rec = null; recC = recX = null;
+      $("rd").classList.remove("on"); $("btnRecStart").textContent = "● Record"; $("tRec").classList.remove("on");
+      if(!was) setLive(false);
+      fetch(m.url).then(function(r){ return r.blob(); }).then(function(b){
+        addRecLink(b, m.name, "MP4/H.264 native " + fmt(b.size));
+        $("recStatus").textContent = "MP4 saved to Photos · " + fmt(b.size);
+        log("native recording done", "ok"); toast("Recording ready");
+      }).catch(function(){ $("recStatus").textContent = "MP4 saved to Photos"; });
+    },
+    onRecError: function(m){
+      nativeRec = null; rec = null; recC = recX = null;
+      $("rd").classList.remove("on"); $("btnRecStart").textContent = "● Record"; $("tRec").classList.remove("on");
+      toast("record: " + m.msg);
+    }
+  };
+  if(!B) return;
+
+  var nativeCam = false, camBusy = false, nativeAudio = false, nativeBins = null, nativeRec = null;
+  function nativeCamOff(){ nativeCam = false; }
+
+  /* import: native PHPicker instead of the web file input */
+  $("btnOpen").onclick = function(){ post({type: "pick", asLayer: !!S.openLayer}); };
+
+  /* camera: native capture, frames pulled over loopback */
+  var _setBase = setBase;
+  setBase = function(img, kind){ if(nativeCam && kind !== "camera"){ nativeCam = false; post({type: "camStop"}); } return _setBase(img, kind); };
+  var _stopCam = stopCam;
+  stopCam = function(q){ if(nativeCam){ nativeCam = false; post({type: "camStop"}); } return _stopCam(q); };
+  startCam = function(){
+    nativeCam = true; srcKind = "camera"; compDirty = true;
+    $("btnCam").classList.add("on"); $("srcKind").textContent = "CAMERA";
+    post({type: "camStart", facing: S.camFacing});
+    camPump(); log("native camera live (" + S.camFacing + ")", "ok"); toast("camera on"); kick();
+  };
+  function camPump(){
+    if(!nativeCam || srcKind !== "camera") return;
+    if(!camBusy){
+      camBusy = true;
+      fetch("/native/cam.jpg?t=" + Date.now()).then(function(r){ return r.ok ? r.blob() : null; }).then(function(b){
+        camBusy = false;
+        if(!b || !nativeCam) return;
+        if(window.createImageBitmap) return createImageBitmap(b);
+        return new Promise(function(res){ var im = new Image(); im.onload = function(){ res(im); }; im.onerror = function(){ res(null); }; im.src = URL.createObjectURL(b); });
+      }).then(function(bmp){
+        if(!bmp || !nativeCam || srcKind !== "camera") return;
+        var w = bmp.width, h = bmp.height, sc = Math.min(1, S.maxRes / w), sz = safeSize(w * sc, h * sc), bw = sz[0], bh = sz[1];
+        if(base.width !== bw || base.height !== bh){ base.width = bw; base.height = bh; comp.width = bw; comp.height = bh; }
+        bx.save(); if(S.camMirror){ bx.translate(bw, 0); bx.scale(-1, 1); } bx.drawImage(bmp, 0, 0, bw, bh); bx.restore();
+        compDirty = true; if(bmp.close) bmp.close();
+      }).catch(function(){ camBusy = false; });
+    }
+    requestAnimationFrame(camPump);
+  }
+  applyCamZoom = function(){ post({type: "camConfig", zoom: S.camZoom}); };
+  applyCamTorch = function(){ post({type: "camConfig", torch: S.camTorch}); };
+  $("btnCam").onclick = function(){ nativeCam ? stopCam() : startCam(); };
+  $("btnCamFlip").onclick = function(){ S.camFacing = S.camFacing === "environment" ? "user" : "environment"; S.camTorch = false; post({type: "camConfig", facing: S.camFacing}); syncCamUI(); };
+
+  /* microphone: native AVAudioEngine FFT feeds the existing detector; haptics native-side */
+  var _disarm = disarmAudio;
+  disarmAudio = function(){ if(nativeAudio){ nativeAudio = false; post({type: "audioStop"}); } return _disarm(); };
+  armAudio = function(){
+    if(audioReady){ disarmAudio(); return; }
+    nativeAudio = true; post({type: "audioStart"});
+    analyser = { fftSize: 2048, frequencyBinCount: 1024, smoothingTimeConstant: S.aSm / 100,
+      getByteFrequencyData: function(a){ var b = nativeBins || []; for(var i = 0; i < a.length; i++){ a[i] = b.length ? b[Math.min(b.length - 1, Math.floor(i * b.length / a.length))] : 0; } },
+      getByteTimeDomainData: function(a){ for(var i = 0; i < a.length; i++) a[i] = 128; } };
+    freqData = new Uint8Array(1024); timeData = new Uint8Array(2048);
+    audioReady = true; S.audio = true;
+    $("togAudio2").classList.add("on"); $("tAudio").classList.add("on");
+    log("native microphone armed — FFT + haptics", "ok"); audioLoop();
+  };
+
+  /* export: native AVAssetWriter H.264 only when web MediaRecorder cannot run */
+  var _recStart = recStart, _recStop = recStopRec;
+  recStart = function(){
+    if(nativeRec){ recStopRec(); return; }
+    var webOK = typeof MediaRecorder !== "undefined" && out.captureStream && (S.rFmt !== "mp4" || h264M());
+    if(webOK) return _recStart();
+    var dm = recDims(), w = dm[0], h = dm[1], fps = Math.max(1, S.targetFps || 30), dur = +$("selRecDur").value;
+    recC = mk(w, h); recX = recC.getContext("2d", {alpha: false}); recDraw();
+    var was = S.live;
+    rec = {native: true, st: null, ch: [], t0: performance.now(), was: was, label: "MP4/H.264 (native)", w: w, h: h, ext: "mp4"};
+    var br = clamp(Math.round(9e6 * (w * h / (1280 * 720))), 4e6, S.rQ === "max" ? 60e6 : S.rQ === "high" ? 28e6 : 12e6);
+    post({type: "recStart", w: w, h: h, fps: fps, aud: !!(S.rAud && audioReady && nativeAudio), br: br});
+    nativeRec = {t0: performance.now(), dur: dur, was: was,
+      iv: setInterval(function(){ if(!nativeRec) return; recDraw(); try{ post({type: "recFrame", dataURL: recC.toDataURL("image/jpeg", 0.85)}); }catch(e){} }, 1000 / fps)};
+    if(!S.live) setLive(true);
+    $("rd").classList.add("on"); $("btnRecStart").textContent = "■ Stop"; $("tRec").classList.add("on");
+    log("native recording MP4 " + w + "×" + h, "ok");
+    var tk = function(){ if(!nativeRec) return; var el = (performance.now() - nativeRec.t0) / 1000;
+      $("rdT").textContent = "REC " + el.toFixed(1) + "s";
+      $("recStatus").textContent = "recording " + el.toFixed(1) + "/" + dur + "s MP4 (native)";
+      if(el >= dur){ recStopRec(); return; } setTimeout(tk, 100); };
+    tk(); kick();
+  };
+  recStopRec = function(){ if(nativeRec){ clearInterval(nativeRec.iv); post({type: "recStop"}); $("recStatus").textContent = "finishing MP4…"; } else _recStop(); };
+})();
+</script>
 </body>
 </html>

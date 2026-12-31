@@ -24,9 +24,27 @@ final class WebBridge: NSObject, WKScriptMessageHandler {
     """
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.name == "bridge", let body = message.body as? [String: Any] else { return }
-        guard body["type"] as? String == "share",
-              let name = body["name"] as? String,
+        guard message.name == "bridge", let body = message.body as? [String: Any],
+              let type = body["type"] as? String else { return }
+        switch type {
+        case "share": share(body)
+        case "pick": model?.native.pick(asLayer: body["asLayer"] as? Bool ?? false)
+        case "camStart": model?.native.camStart(facing: body["facing"] as? String ?? "environment")
+        case "camStop": model?.native.camStop()
+        case "camConfig": model?.native.camConfig(zoom: body["zoom"] as? Double, torch: body["torch"] as? Bool, facing: body["facing"] as? String)
+        case "audioStart": model?.native.audioStart()
+        case "audioStop": model?.native.audioStop()
+        case "recStart": model?.native.recStart(w: body["w"] as? Int ?? 1280, h: body["h"] as? Int ?? 720,
+                                                fps: body["fps"] as? Int ?? 30, aud: body["aud"] as? Bool ?? false,
+                                                bitrate: body["br"] as? Int ?? 12_000_000)
+        case "recFrame": if let d = body["dataURL"] as? String { model?.native.recFrame(dataURL: d) }
+        case "recStop": model?.native.recStop()
+        default: break
+        }
+    }
+
+    private func share(_ body: [String: Any]) {
+        guard let name = body["name"] as? String,
               let dataURL = body["dataURL"] as? String,
               let comma = dataURL.firstIndex(of: ","),
               let data = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])) else { return }

@@ -6,10 +6,11 @@ import Network
 final class LocalServer {
     private(set) var port: UInt16 = 0
     private let root: URL
+    let nativeRoot: URL
     private let queue = DispatchQueue(label: "chromavore.localserver")
     private var listener: NWListener?
 
-    init(root: URL) { self.root = root }
+    init(root: URL, nativeRoot: URL) { self.root = root; self.nativeRoot = nativeRoot }
 
     func start() throws {
         let params = NWParameters.tcp
@@ -42,7 +43,11 @@ final class LocalServer {
                 if let q = path.firstIndex(of: "?") { path = String(path[..<q]) }
                 if path == "/" { path = "/index.html" }
                 let safe = path.replacingOccurrences(of: "..", with: "")
-                self.respond(conn, fileURL: self.root.appendingPathComponent(safe))
+                if safe.hasPrefix("/native/") {
+                    self.respond(conn, fileURL: self.nativeRoot.appendingPathComponent(String(safe.dropFirst(8))), noStore: true)
+                } else {
+                    self.respond(conn, fileURL: self.root.appendingPathComponent(safe))
+                }
             } else if isComplete || error != nil {
                 conn.cancel()
             } else {
@@ -51,7 +56,7 @@ final class LocalServer {
         }
     }
 
-    private func respond(_ conn: NWConnection, fileURL: URL) {
+    private func respond(_ conn: NWConnection, fileURL: URL, noStore: Bool = false) {
         var body = Data()
         var status = "200 OK"
         var ctype = "application/octet-stream"
@@ -62,13 +67,18 @@ final class LocalServer {
             case "js": ctype = "text/javascript"
             case "css": ctype = "text/css"
             case "png": ctype = "image/png"
+            case "jpg", "jpeg": ctype = "image/jpeg"
+            case "gif": ctype = "image/gif"
+            case "webp": ctype = "image/webp"
+            case "mp4": ctype = "video/mp4"
             case "json": ctype = "application/json"
             default: break
             }
         } else {
             status = "404 Not Found"; body = Data("not found".utf8); ctype = "text/plain"
         }
-        let head = "HTTP/1.1 \(status)\r\nContent-Type: \(ctype)\r\nContent-Length: \(body.count)\r\nConnection: close\r\nAccess-Control-Allow-Origin: *\r\n\r\n"
+        let cache = noStore ? "Cache-Control: no-store\r\n" : ""
+        let head = "HTTP/1.1 \(status)\r\nContent-Type: \(ctype)\r\nContent-Length: \(body.count)\r\nConnection: close\r\nAccess-Control-Allow-Origin: *\r\n" + cache + "\r\n"
         var out = Data(head.utf8)
         out.append(body)
         conn.send(content: out, completion: .contentProcessed { _ in conn.cancel() })

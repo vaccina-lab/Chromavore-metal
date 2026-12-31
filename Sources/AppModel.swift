@@ -7,11 +7,16 @@ import WebKit
 /// Metal overlay sources are retained in-tree but no longer drive the display.
 final class AppModel: ObservableObject {
     let server: LocalServer
+    let native = NativeMedia()
     weak var webView: WKWebView?
 
     init() {
         let root = (Bundle.main.resourceURL ?? Bundle.main.bundleURL).appendingPathComponent("www")
-        server = LocalServer(root: root)
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let nroot = docs.appendingPathComponent("native-media")
+        try? FileManager.default.createDirectory(at: nroot, withIntermediateDirectories: true)
+        server = LocalServer(root: root, nativeRoot: nroot)
         try? server.start()
+        native.model = self
     }
 }

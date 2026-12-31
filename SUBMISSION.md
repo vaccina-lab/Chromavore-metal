@@ -85,6 +85,14 @@ native iOS share sheet / Save to Photos, native camera & microphone capture perm
 fully offline bundled operation (no network required), and a native loopback secure-context
 host. The app is a self-contained creative instrument, not a web shortcut.
 
+Native media services (Option 2, `Sources/NativeMedia.swift`) go beyond a web wrapper:
+- **PHPickerViewController** import of photos/videos/GIFs straight into the studio (base or layer).
+- **AVCaptureSession** camera with torch, zoom and front/back switching; frames feed the web
+  renderer over the loopback host.
+- **AVAudioEngine** FFT drives the audio-reactive engine, with **CoreHaptics** beat feedback.
+- **AVAssetWriter** H.264/MP4 export saved to Photos, used when WKWebView's MediaRecorder is
+  unavailable; native share sheet for all saves.
+
 ## Bundled dependency (no remote code)
 `gifuct-js` 2.1.2 is bundled locally (`Resources/www/gifuct-js.min.js`); the HTML loads it from
 the loopback server, so animated GIF import works fully offline. The app fetches **no remote

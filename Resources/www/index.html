@@ -294,7 +294,7 @@ body.railHidden canvas#out{max-height:82vh}
     </div>
    </div>
    <div class="sec">
-    <div class="h"><div class="t">Shape Shifter <em>✦ DB</em></div><div class="chev">▾</div></div>
+    <div class="h"><div class="t">Luma Shapes <em>✦</em></div><div class="chev">▾</div></div>
     <div class="body">
      <div class="chips"><div class="chip" id="togShapeShift">Band shapes</div></div>
      <div class="note">Assign a shape to each luminance band (dark → light); band size scales it. Pixels mode only. Pick <b>custom</b> and paste an SVG path in a 24×24 box to add your own shape.</div>
@@ -310,7 +310,7 @@ body.railHidden canvas#out{max-height:82vh}
     <div class="body">
      <select id="selTemp"></select>
      <div class="row"><label>Jitter</label><input type="range" id="rJitter" min="0" max="4" step="0.1" value="1"><span class="val" id="vJitter">1.0</span></div>
-     <div class="note">How the grain moves in Live mode. Snow reseeds every frame; Drift eases the seed; Flicker pulses brightness; Cuts hard-swaps offsets.</div>
+     <div class="note">How the grain moves in Live mode. Flurry reseeds every frame; Drift eases the seed; Flicker pulses brightness; Cuts hard-swaps offsets.</div>
     </div>
    </div>
    <div class="sec">
@@ -432,9 +432,9 @@ body.railHidden canvas#out{max-height:82vh}
     </div>
    </div>
    <div class="sec">
-    <div class="h"><div class="t">Snow <em>✦ DB 6.9</em></div><div class="chev">▾</div></div>
+    <div class="h"><div class="t">Flurry <em>✦</em></div><div class="chev">▾</div></div>
     <div class="body">
-     <div class="note">Enable <b>Snow</b> in the FX stack, then shape it here. Image blend ties flake visibility to the brightness underneath.</div>
+     <div class="note">Enable <b>Flurry</b> in the FX stack, then shape it here. Image blend ties flake visibility to the brightness underneath.</div>
      <div class="row"><label>Amount</label><input type="range" id="rSnowAmt" min="0" max="100" value="50"><span class="val" id="vSnowAmt">50</span></div>
      <div class="row"><label>Size</label><input type="range" id="rSnowSize" min="5" max="100" value="40"><span class="val" id="vSnowSize">40</span></div>
      <div class="row"><label>Wind</label><input type="range" id="rSnowWind" min="-100" max="100" value="10"><span class="val" id="vSnowWind">10</span></div>
@@ -800,7 +800,7 @@ body.railHidden canvas#out{max-height:82vh}
  <h2>CHROMAVORE <span>v72 — Flow+</span></h2>
  <div class="sub">A real-time dither laboratory. Everything below is live.</div>
  <div class="note"><b>New in v72 (reference merge):</b> Link loader (URL / data-URL / base64), global motion engine (zoom/spin/pan with modes, shake, skew, wave, swirl, ripple, edge mirror/wrap, pre/post stage, beat sync), per-layer FX (glitch/chroma/scan/pixelate/invert/threshold) + 6 new layer motions, recorder shapes (TikTok/square/landscape) with H.264 probe, quality presets, mic-in-recording and verification, timed palette cycle with shuffle, auto-tune governor, live HUD pills (ms/mic/cycle/motion/layers), pinned Live controls core with mini readout + density toggle.</div>
- <div class="note"><b>v71 (DitherBoy parity):</b> Medieval Woodcut engines (Block / Contour / Crosshatch / Outline / Parallel), Shape Shifter luminance-band shapes + custom SVG paths, per-color Palette Transparency, Snow with image blend, Color Cat upgrades (OKLCH wheel, tetradic/mono, sort/shuffle, canvas sampler, 4K gradient PNG, JSON files), brightness-matched ASCII + Neo Glow sweep, Lick & Stress Relief paint FX, real JPEG Glitch, project files, relinkable source/layer images.</div>
+ <div class="note"><b>v71:</b> Carve / Line engines (Block / Contour / Crosshatch / Outline / Parallel), Luma Shapes luminance-band shapes + custom SVG paths, per-color Palette Transparency, Flurry with image blend, Color Cat upgrades (OKLCH wheel, tetradic/mono, sort/shuffle, canvas sampler, 4K gradient PNG, JSON files), brightness-matched ASCII + Neo Glow sweep, Flowbrush & Crackle paint FX, real JPEG Glitch, project files, relinkable source/layer images.</div>
  <div class="note"><b>iPad M1:</b> 44pt touch targets, collapsible panel rail (☰), Retina-sharp overlay, front/rear camera + mirror + torch/zoom when supported, 1280px default pipeline (M1 headroom), 120fps ProMotion option, wake lock while live, fullscreen (⛶), long-press canvas → Share Sheet PNG, Add to Home Screen icon. Camera/mic need HTTPS. Apple Pencil pressure intentionally not used (unreliable in iOS PWAs).</div>
  <div class="note"><b>v70 base:</b> Flow feedback, per-layer animation & parallax, source generators, beat-sync audio routing, CRT lab, blue-noise + CMYK, scenes, sequencer, 3-tier randomizer.</div>
  <div class="note"><b>Pipeline:</b> Source (+layers) → Adjust → Color Lab → Dither engine → Output mode → FX stack → Flow/Feedback → Trails → CRT lab.</div>
@@ -989,7 +989,7 @@ const BN_SIZE=64, BN=new Float32Array(BN_SIZE*BN_SIZE);
 const ALGO_GROUPS=[
  {label:"ERROR DIFFUSION",items:[["fs","Floyd-Steinberg"],["atkinson","Atkinson"],["sierra","Sierra Lite"],["sierra2","Sierra Two-Row"],["jjn","JJN"],["stucki","Stucki"],["burkes","Burkes"],["twopoint","Two-Point"],["simple","Simple"],["ydiff","Y-Diff (lum)"]]},
  {label:"ORDERED / PATTERN",items:[["bayer2","Bayer 2×2"],["bayer4","Bayer 4×4"],["bayer8","Bayer 8×8"],["bayer16","Bayer 16×16"],["halftone","Halftone Dot"],["bluenoise","Blue Noise"],["cmyk","CMYK Halftone"],["dotgrid","Dot Grid"],["weave","Weave"],["linesh","Lines-H"],["linesv","Lines-V"],["diag","Diagonal"],["checker","Checker"]]},
- {label:"MEDIEVAL WOODCUT",items:[["wcblock","Woodcut Block"],["wccontour","Woodcut Contour"],["wccross","Woodcut Crosshatch"],["wcoutline","Woodcut Outline"],["wcparallel","Woodcut Parallel"]]},
+ {label:"CARVE / LINE",items:[["wcblock","Carve Block"],["wccontour","Carve Contour"],["wccross","Carve Crosshatch"],["wcoutline","Carve Outline"],["wcparallel","Carve Parallel"]]},
  {label:"GLITCH / SPECIAL",items:[["random","Noise"],["scan","Scan Dither"],["block","Block Dither"],["datarot","Data Rot"],["none","Posterize"],["topo","Topograph"],["ramp","Ramp Blend"],["interference","Interference"],["bitcrush","Bit Crush"],["hexpat","Hex Field"],["warptile","Warp Tile"],["ghostplane","Ghost Plane"]]}
 ];
 const ALGOS=[]; ALGO_GROUPS.forEach(g=>g.items.forEach(a=>ALGOS.push(a[0])));
@@ -1004,7 +1004,7 @@ const FXD={
  glitch:"Glitch", pxsort:"Pixel Sort", datamosh:"Datamosh", chshift:"Channel Shift", tracking:"Tracking",
  headsw:"Head Switch", cycle:"Color Cycle", displace:"Displacement", opticalmelt:"Optical Melt",
  halftonefx:"Halftone FX", posteramp:"Poster Ramp", databend:"Databend", jpegshift:"JPEG Block Shift", interlace:"Interlace Swap",
- snow:"Snow", neoglow:"Neo Glow (ASCII)", lick:"Lick (paint)", stress:"Stress Relief", jpegglitch:"JPEG Glitch"
+ snow:"Flurry", neoglow:"Neo Glow (ASCII)", lick:"Flowbrush", stress:"Crackle", jpegglitch:"JPEG Glitch"
 };
 const BAR_FX=["bars","gridlock","scanlines"];
 function defFx(){ S.fx=Object.keys(FXD).map(id=>({id,on:id==="scanlines",v:id==="scanlines"?55:50})); }
@@ -2370,7 +2370,7 @@ function buildMenus(){
  $("algoCount").textContent=ALGOS.length+" engines";
  const so=$("selOut"); so.innerHTML=""; [["pixels","Pixels"],["ascii","ASCII"],["braille","Braille"],["crt","CRT"],["halftone","Halftone ASCII"],["dotmatrix","Dot Matrix"],["hex","Hex Grid"]].forEach(([v,n])=>{ const o=document.createElement("option"); o.value=v; o.textContent=n; so.appendChild(o); }); so.value=S.outMode;
  const sm=$("selMode"); sm.innerHTML=""; [["base","Base"],["drift","Drift"],["party","Party"],["channel","Channel Surf"],["acid","Acid Trip"],["poltergeist","Poltergeist"]].forEach(([v,n])=>{ const o=document.createElement("option"); o.value=v; o.textContent=n; sm.appendChild(o); }); sm.value=S.mode;
- const st=$("selTemp"); st.innerHTML=""; [["none","Base"],["snow","Static Snow"],["roll","Rolling Band"],["phase","Phase Shift"],["drift","Seed Drift"],["flicker","Flicker"],["cuts","Hard Cuts"],["swap","Chroma Swap"]].forEach(([v,n])=>{ const o=document.createElement("option"); o.value=v; o.textContent=n; st.appendChild(o); }); st.value=S.tempPat;
+ const st=$("selTemp"); st.innerHTML=""; [["none","Base"],["snow","Static Flurry"],["roll","Rolling Band"],["phase","Phase Shift"],["drift","Seed Drift"],["flicker","Flicker"],["cuts","Hard Cuts"],["swap","Chroma Swap"]].forEach(([v,n])=>{ const o=document.createElement("option"); o.value=v; o.textContent=n; st.appendChild(o); }); st.value=S.tempPat;
  const sf=$("seqFx"); sf.innerHTML=""; Object.keys(FXD).forEach(id=>{ const o=document.createElement("option"); o.value=id; o.textContent=FXD[id]; sf.appendChild(o); }); sf.value=S.seqFx;
 }
 function buildFxUI(){
@@ -3263,42 +3263,50 @@ function boot(){
 boot();
 </script>
 <style>
-/* CHROMAVORE iPad-native makeover — additive override; engine + element IDs untouched. */
-@media (pointer:coarse){
-  body.cv-ipad{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
-  body.cv-ipad main{flex-direction:column;overflow:hidden;}
-  body.cv-ipad #stageWrap{flex:1;min-height:0;min-width:0;padding-bottom:calc(58px + env(safe-area-inset-bottom));}
-  body.cv-ipad #frame{width:100%;height:100%;max-width:100%;max-height:100%;align-items:center;justify-content:center;}
-  body.cv-ipad canvas#out{width:100%;height:auto;max-width:100%;max-height:100%;border:none;border-radius:0;box-shadow:none;}
-  body.cv-ipad #rail{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;flex:none;max-height:62vh;
-    display:flex;flex-direction:column;background:rgba(20,13,32,.86);
-    -webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);
-    border-top:1px solid var(--edge2);border-radius:22px 22px 0 0;z-index:60;
-    transform:translateY(calc(100% - 58px));transition:transform .32s cubic-bezier(.32,.72,.28,1);
-    padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -12px 40px rgba(0,0,0,.5);}
-  body.cv-ipad.light #rail{background:rgba(255,255,255,.88);}
-  body.cv-ipad.sheetOpen #rail{transform:translateY(0);}
-  body.cv-ipad #rail .tabs{order:2;flex:0 0 auto;border-bottom:none;border-top:1px solid var(--edge);background:transparent;}
-  body.cv-ipad #rail .pane{order:1;flex:1;overflow-y:auto;}
-  body.cv-ipad .cv-grabber{order:0;flex:0 0 auto;display:flex;justify-content:center;padding:9px 0 5px;cursor:pointer;}
-  body.cv-ipad .cv-grabber i{width:44px;height:5px;border-radius:3px;background:var(--edge2);}
-  body.cv-ipad header{padding-top:env(safe-area-inset-top);}
-  body.cv-ipad #transport{bottom:12px;}
-  body.cv-ipad .modal .box{border-radius:20px;}
-}
+/* CHROMAVORE sleek restyle + themes — cosmetic only; layout & engine untouched. */
+body.cv-sleek{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
+body.cv-sleek .badge,body.cv-sleek .h .t,body.cv-sleek .tab,body.cv-sleek label{letter-spacing:.02em;}
+body.cv-sleek button,body.cv-sleek .btn,body.cv-sleek .tiny,body.cv-sleek .chip,body.cv-sleek .tab{
+  border-radius:10px;border:1px solid var(--edge2);
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  color:var(--ink);transition:background .15s,border-color .15s,transform .05s,box-shadow .15s;
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 1px 2px rgba(0,0,0,.35);}
+body.cv-sleek button:hover,body.cv-sleek .chip:hover,body.cv-sleek .tab:hover{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;}
+body.cv-sleek button:active,body.cv-sleek .chip:active,body.cv-sleek .tab:active{transform:translateY(1px);}
+body.cv-sleek .chip.on,body.cv-sleek .tab.on,body.cv-sleek button.on{background:linear-gradient(180deg,var(--acc),var(--acc2));color:#0b0714;border-color:transparent;font-weight:600;}
+body.cv-sleek input[type=range]{accent-color:var(--acc);}
+body.cv-sleek select,body.cv-sleek input[type=text],body.cv-sleek input[type=url],body.cv-sleek input[type=number]{border-radius:8px;border:1px solid var(--edge2);background:var(--panel);color:var(--ink);}
+body.cv-sleek .sec{border-radius:14px;}
+body.cv-sleek .pane::-webkit-scrollbar,body.cv-sleek #rail::-webkit-scrollbar{width:8px;}
+body.cv-sleek .pane::-webkit-scrollbar-thumb,body.cv-sleek #rail::-webkit-scrollbar-thumb{background:var(--edge2);border-radius:4px;}
+body.cv-sleek :focus-visible{outline:2px solid var(--acc);outline-offset:2px;}
+body.cv-sleek[data-cvtheme="graphite"]{--bg:#101114;--bg2:#16181c;--panel:#1c1f24;--panel2:#23272e;--edge:#2c313a;--edge2:#3a404b;--ink:#e8eaee;--dim:#9aa3b0;}
+body.cv-sleek[data-cvtheme="paper"]{--bg:#f4f2ee;--bg2:#eceae4;--panel:#ffffff;--panel2:#f7f5f0;--edge:#dcd8cf;--edge2:#c8c3b8;--ink:#20242c;--dim:#6b7280;}
+body.cv-sleek[data-cvtheme="acid"]{--bg:#0a1208;--bg2:#0e1a0c;--panel:#122012;--panel2:#182a16;--edge:#22401e;--edge2:#2f5a28;--ink:#e4ffd9;--dim:#8fbf7f;--acc:#7CFC00;--acc2:#39ff14;}
+body.cv-sleek[data-cvtheme="ember"]{--bg:#160d08;--bg2:#1e120a;--panel:#241610;--panel2:#2e1c14;--edge:#40261a;--edge2:#5a3423;--ink:#ffe9d9;--dim:#c09070;--acc:#ff7a29;--acc2:#ff4d00;}
+body.cv-sleek[data-cvtheme="ocean"]{--bg:#071019;--bg2:#0a1622;--panel:#0e1c2b;--panel2:#132435;--edge:#1d3348;--edge2:#274662;--ink:#dceeff;--dim:#7fa3c0;--acc:#38bdf8;--acc2:#0ea5e9;}
+.cv-themes{display:flex;align-items:center;gap:6px;margin-left:auto;}
+.cv-themes .sw{width:18px;height:18px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;}
+.cv-themes .sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--acc);}
 </style>
 <script>
 (function(){
-  if(!window.matchMedia || !matchMedia("(pointer:coarse)").matches) return;
-  document.body.classList.add("cv-ipad");
-  var rail=document.getElementById("rail"); if(!rail) return;
-  var g=document.createElement("div"); g.className="cv-grabber"; g.innerHTML="<i></i>";
-  rail.insertBefore(g, rail.firstChild);
-  g.onclick=function(){ document.body.classList.remove("sheetOpen"); };
-  document.querySelectorAll(".tab").forEach(function(t){ t.addEventListener("click",function(){ document.body.classList.add("sheetOpen"); }); });
-  var br=document.getElementById("btnRail");
-  if(br) br.onclick=function(){ document.body.classList.toggle("sheetOpen"); setTimeout(function(){ if(window.sizeOverlay) window.sizeOverlay(); },80); };
-  document.body.classList.remove("sheetOpen");
+  document.body.classList.add("cv-sleek");
+  var THEMES=[["void","#8b5cf6"],["graphite","#3a404b"],["paper","#f4f2ee"],["acid","#7CFC00"],["ember","#ff7a29"],["ocean","#38bdf8"]];
+  var saved=null; try{saved=localStorage.getItem("cv-theme");}catch(e){}
+  if(saved && saved!=="void") document.body.setAttribute("data-cvtheme",saved);
+  var hdr=document.querySelector("header"); if(!hdr) return;
+  var wrap=document.createElement("div"); wrap.className="cv-themes"; wrap.title="Theme";
+  THEMES.forEach(function(t){
+    var b=document.createElement("button"); b.className="sw"; b.style.background=t[1]; b.setAttribute("data-t",t[0]); b.title=t[0];
+    b.onclick=function(){ if(t[0]==="void") document.body.removeAttribute("data-cvtheme"); else document.body.setAttribute("data-cvtheme",t[0]);
+      try{localStorage.setItem("cv-theme",t[0]);}catch(e){}
+      wrap.querySelectorAll(".sw").forEach(function(x){x.classList.toggle("on",x===b);}); };
+    wrap.appendChild(b);
+  });
+  var cur=document.body.getAttribute("data-cvtheme")||"void";
+  wrap.querySelectorAll(".sw").forEach(function(x){x.classList.toggle("on",x.getAttribute("data-t")===cur);});
+  hdr.appendChild(wrap);
 })();
 </script>
 </body>

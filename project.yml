@@ -27,13 +27,13 @@ targets:
         CFBundleDisplayName: CHROMAVORE
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "2"
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
-        UIRequiresFullScreen: true
         NSCameraUsageDescription: "CHROMAVORE uses the camera for live dithering."
         NSMicrophoneUsageDescription: "CHROMAVORE uses the microphone for audio-reactive visuals."
         NSPhotoLibraryAddUsageDescription: "Save your dithered artwork to Photos."
         NSAppTransportSecurity:
-          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft

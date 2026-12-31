@@ -10,14 +10,11 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Bundle app HTML (v78)
-        env:
-          URL: 'https://cdn1.qwenlm.ai/artifacts/d18205e071522604bae7a9c69a48254a/5cd832f5-9d10-5771-8b87-f3506c5a3ad7/36803ff4-4b1e-4a13-a994-2f0db1842498?key=48afadc80ee56b550b043b8faaebb62c.40df1cf87db4ac423c95f58ff6f2629d532b0fc2f5899de5814ad1516b47481a'
+      - name: Verify bundled web studio
         run: |
           set -euo pipefail
-          mkdir -p Resources/www
-          curl -fsSL -A 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15' "$URL" -o Resources/www/index.html
-          grep -q 'v78 FLOW+' Resources/www/index.html
+          test -f Resources/www/index.html
+          grep -q 'CHROMAVORE' Resources/www/index.html
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Render app icon

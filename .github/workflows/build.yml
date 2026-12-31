@@ -1,0 +1,53 @@
+name: Build unsigned IPA (Metal)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bundle app HTML (v78)
+        env:
+          URL: 'https://cdn1.qwenlm.ai/artifacts/d18205e071522604bae7a9c69a48254a/5cd832f5-9d10-5771-8b87-f3506c5a3ad7/36803ff4-4b1e-4a13-a994-2f0db1842498?key=48afadc80ee56b550b043b8faaebb62c.40df1cf87db4ac423c95f58ff6f2629d532b0fc2f5899de5814ad1516b47481a'
+        run: |
+          set -euo pipefail
+          mkdir -p Resources/www
+          curl -fsSL -A 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15' "$URL" -o Resources/www/index.html
+          grep -q 'v78 FLOW+' Resources/www/index.html
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Render app icon
+        run: swift tools/makeicon.swift Resources/Assets.xcassets/AppIcon.appiconset/icon1024.png
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build (unsigned)
+        run: |
+          set -euo pipefail
+          xcodebuild -project ChromavoreMetal.xcodeproj -scheme ChromavoreMetal \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP=$(find "$HOME/Library/Developer/Xcode/DerivedData" -name 'ChromavoreMetal.app' -path '*Release-iphoneos*' | head -1)
+          test -n "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qr ChromavoreMetal-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChromavoreMetal-unsigned-ipa
+          path: ChromavoreMetal-unsigned.ipa
+      - name: Attach to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: p1
+          name: CHROMAVORE P1 (Metal, unsigned IPA)
+          files: ChromavoreMetal-unsigned.ipa
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

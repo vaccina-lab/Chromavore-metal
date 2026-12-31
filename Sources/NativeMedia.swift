@@ -130,7 +130,7 @@ final class NativeMedia: NSObject, PHPickerViewControllerDelegate, AVCaptureVide
             self.session = s
             self.camDevice = dev
             s.startRunning()
-            let zoomMax = min(Double(dev.videoMaxZoomFactor), 8.0)
+            let zoomMax = min(Double(dev.activeFormat.videoMaxZoomFactor), 8.0)
             self.post("onCamCaps", ["zoom": ["min": 1.0, "max": zoomMax, "step": 0.1], "torch": dev.hasTorch])
             self.post("onCamState", ["on": true])
         }
@@ -161,7 +161,7 @@ final class NativeMedia: NSObject, PHPickerViewControllerDelegate, AVCaptureVide
             guard let dev = self?.camDevice else { return }
             do {
                 try dev.lockForConfiguration()
-                if let z = zoom { dev.videoZoomFactor = CGFloat(min(max(z, 1.0), Double(dev.videoMaxZoomFactor))) }
+                if let z = zoom { dev.videoZoomFactor = CGFloat(min(max(z, 1.0), Double(dev.activeFormat.videoMaxZoomFactor))) }
                 if let t = torch, dev.hasTorch { dev.torchMode = t ? .on : .off }
                 dev.unlockForConfiguration()
             } catch {}

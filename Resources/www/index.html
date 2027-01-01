@@ -1068,7 +1068,7 @@ function applyAdjust(d){
   const luma=0.299*r+0.587*g+0.114*b, sb=1+sAmt+vib*(1-Math.min(1,Math.abs(luma/255-0.5)*2));
   r=luma+(r-luma)*sb; g=luma+(g-luma)*sb; b=luma+(b-luma)*sb;
   if(useHue){ const nr=r*m00+g*m01+b*m02, ng=r*m10+g*m11+b*m12, nb=r*m20+g*m21+b*m22; r=nr;g=ng;b=nb; }
-  d[i]=gammaLUT[clamp(r,0,255)]; d[i+1]=gammaLUT[clamp(g,0,255)]; d[i+2]=gammaLUT[clamp(b,0,255)];
+  d[i]=gammaLUT[clamp(r,0,255)|0]; d[i+1]=gammaLUT[clamp(g,0,255)|0]; d[i+2]=gammaLUT[clamp(b,0,255)|0];
  }
 }
 

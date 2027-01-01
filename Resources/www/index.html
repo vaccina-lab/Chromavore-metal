@@ -3615,9 +3615,15 @@ const origRender=render;
 render=function(now){
  const perLayerMot=layers.some(L=>L.motOn!==false&&L.anim&&L.anim!=="none");
  if(perLayerMot && !S.animLayers) compDirty=true;
+ const t0=performance.now();
  origRender(now);
+ const js=performance.now()-t0;
  if(!S.animLayers && !S.parallax && !perLayerMot) compDirty=false;
+ if(!S.live && S.autoQ && autoScale>0.6 && js>budgetMs()*2){ autoScale=Math.max(0.6,autoScale*0.9); compDirty=true; kick(); }
 };
+/* upstream randomize/chaos/clean/mutate/presets never kick — they relied on the perpetual loop */
+const origSyncAll=syncAll;
+syncAll=function(){ origSyncAll(); kick(); };
 const origOverlay=drawOverlay; let ovQ=false;
 drawOverlay=function(){ if(ovQ) return; ovQ=true; requestAnimationFrame(()=>{ ovQ=false; origOverlay(); }); };
 $("overlay").addEventListener("pointerup",()=>{ const L=selLayer(); if(L) bump(L); });

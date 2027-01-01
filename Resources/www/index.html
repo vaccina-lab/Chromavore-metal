@@ -3285,9 +3285,13 @@ body.cv-sleek[data-cvtheme="paper"]{--bg:#f4f2ee;--bg2:#eceae4;--panel:#ffffff;-
 body.cv-sleek[data-cvtheme="acid"]{--bg:#0a1208;--bg2:#0e1a0c;--panel:#122012;--panel2:#182a16;--edge:#22401e;--edge2:#2f5a28;--ink:#e4ffd9;--dim:#8fbf7f;--acc:#7CFC00;--acc2:#39ff14;}
 body.cv-sleek[data-cvtheme="ember"]{--bg:#160d08;--bg2:#1e120a;--panel:#241610;--panel2:#2e1c14;--edge:#40261a;--edge2:#5a3423;--ink:#ffe9d9;--dim:#c09070;--acc:#ff7a29;--acc2:#ff4d00;}
 body.cv-sleek[data-cvtheme="ocean"]{--bg:#071019;--bg2:#0a1622;--panel:#0e1c2b;--panel2:#132435;--edge:#1d3348;--edge2:#274662;--ink:#dceeff;--dim:#7fa3c0;--acc:#38bdf8;--acc2:#0ea5e9;}
-.cv-themes{display:flex;align-items:center;gap:6px;margin-left:auto;}
-.cv-themes .sw{width:18px;height:18px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;}
-.cv-themes .sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--acc);}
+.cv-themes{position:relative;margin-left:auto;}
+.cv-theme-btn{display:flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;}
+.cv-theme-btn i,.cv-theme-menu i{width:12px;height:12px;border-radius:4px;flex:none;}
+.cv-theme-menu{position:absolute;top:calc(100% + 6px);right:0;display:none;flex-direction:column;gap:2px;padding:6px;border-radius:12px;background:var(--panel);border:1px solid var(--edge2);box-shadow:0 10px 28px rgba(0,0,0,.45);z-index:90;min-width:132px;}
+.cv-themes.open .cv-theme-menu{display:flex;}
+.cv-theme-menu button{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:8px;font-size:12px;font-weight:600;text-align:left;box-shadow:none;}
+.cv-theme-menu button.on{box-shadow:0 0 0 1px var(--acc) inset;}
 </style>
 <script>
 (function(){
@@ -3296,17 +3300,29 @@ body.cv-sleek[data-cvtheme="ocean"]{--bg:#071019;--bg2:#0a1622;--panel:#0e1c2b;-
   var saved=null; try{saved=localStorage.getItem("cv-theme");}catch(e){}
   if(saved && saved!=="void") document.body.setAttribute("data-cvtheme",saved);
   var hdr=document.querySelector("header"); if(!hdr) return;
-  var wrap=document.createElement("div"); wrap.className="cv-themes"; wrap.title="Theme";
+  var NAMES={void:"Void",graphite:"Graphite",paper:"Paper",acid:"Acid",ember:"Ember",ocean:"Ocean"};
+  var COLORS={}; THEMES.forEach(function(t){COLORS[t[0]]=t[1];});
+  var wrap=document.createElement("div"); wrap.className="cv-themes";
+  var btn=document.createElement("button"); btn.className="cv-theme-btn"; btn.type="button";
+  var dot=document.createElement("i"); var lbl=document.createElement("span");
+  var caret=document.createElement("span"); caret.textContent="▾"; caret.style.opacity=".6";
+  btn.appendChild(dot); btn.appendChild(lbl); btn.appendChild(caret);
+  var menu=document.createElement("div"); menu.className="cv-theme-menu";
+  function apply(k){ if(k==="void") document.body.removeAttribute("data-cvtheme"); else document.body.setAttribute("data-cvtheme",k);
+    try{localStorage.setItem("cv-theme",k);}catch(e){}
+    dot.style.background=COLORS[k]; lbl.textContent=NAMES[k];
+    menu.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x.getAttribute("data-t")===k);}); }
   THEMES.forEach(function(t){
-    var b=document.createElement("button"); b.className="sw"; b.style.background=t[1]; b.setAttribute("data-t",t[0]); b.title=t[0];
-    b.onclick=function(){ if(t[0]==="void") document.body.removeAttribute("data-cvtheme"); else document.body.setAttribute("data-cvtheme",t[0]);
-      try{localStorage.setItem("cv-theme",t[0]);}catch(e){}
-      wrap.querySelectorAll(".sw").forEach(function(x){x.classList.toggle("on",x===b);}); };
-    wrap.appendChild(b);
+    var b=document.createElement("button"); b.type="button"; b.setAttribute("data-t",t[0]);
+    var i=document.createElement("i"); i.style.background=t[1];
+    b.appendChild(i); b.appendChild(document.createTextNode(NAMES[t[0]]));
+    b.onclick=function(e){ e.stopPropagation(); apply(t[0]); wrap.classList.remove("open"); };
+    menu.appendChild(b);
   });
-  var cur=document.body.getAttribute("data-cvtheme")||"void";
-  wrap.querySelectorAll(".sw").forEach(function(x){x.classList.toggle("on",x.getAttribute("data-t")===cur);});
-  hdr.appendChild(wrap);
+  btn.onclick=function(e){ e.stopPropagation(); wrap.classList.toggle("open"); };
+  document.addEventListener("click",function(){ wrap.classList.remove("open"); });
+  wrap.appendChild(btn); wrap.appendChild(menu); hdr.appendChild(wrap);
+  apply(document.body.getAttribute("data-cvtheme")||"void");
 })();
 </script>
 <script>

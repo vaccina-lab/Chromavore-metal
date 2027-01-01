@@ -14,9 +14,10 @@ final class WebBridge: NSObject, WKScriptMessageHandler {
       function post(m){try{window.webkit.messageHandlers.bridge.postMessage(m);}catch(e){}}
       // WKWebView GPU-backed canvases can return blank pixels from getImageData after a
       // scaled drawImage; force CPU-backed 2D contexts so engine readback is reliable.
+      // Display canvases (out/overlay) are never read back — leave them GPU-backed for speed.
       var og=HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext=function(t,o){
-        if(t==="2d"){ o=o||{}; if(o.willReadFrequently===undefined) o.willReadFrequently=true; }
+        if(t==="2d"){ o=o||{}; if(o.willReadFrequently===undefined && this.id!=="out" && this.id!=="overlay") o.willReadFrequently=true; }
         return og.call(this,t,o);
       };
       if(!navigator.canShare){ navigator.canShare=function(d){ return !!(d&&d.files&&d.files.length); }; }

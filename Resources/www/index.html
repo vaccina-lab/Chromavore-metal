@@ -600,7 +600,7 @@ body.railHidden canvas#out{max-height:82vh}
      <div class="row"><label>X</label><input type="range" id="rLX" min="-1600" max="1600" value="0"><span class="val" id="vLX">0</span></div>
      <div class="row"><label>Y</label><input type="range" id="rLY" min="-1600" max="1600" value="0"><span class="val" id="vLY">0</span></div>
      <div class="row"><label>Scale</label><input type="range" id="rLS" min="0.05" max="4" step="0.01" value="1"><span class="val" id="vLS">1.00</span></div>
-     <div class="row"><label>Rotate</label><input type="range" id="rLR" min="-180" max="180" value="0"><span class="val" id="vLR">0°</span></div>
+     <div class="row"><label>Rotate</label><input type="range" id="rLRot" min="-180" max="180" value="0"><span class="val" id="vLRot">0°</span></div>
      <div class="row"><label>Opacity</label><input type="range" id="rLO" min="0" max="100" value="100"><span class="val" id="vLO">100</span></div>
      <div class="row"><label>Blend</label>
       <select id="selLBlend"><option value="source-over">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option><option value="overlay">Overlay</option><option value="lighten">Lighten</option><option value="darken">Darken</option><option value="difference">Difference</option><option value="hard-light">Hard light</option><option value="color-dodge">Dodge</option></select></div>
@@ -2424,9 +2424,9 @@ function buildLayerUI(){
 }
 function syncLayerControls(){
  const L=selLayer(); $("lyrName").textContent=L?L.name:"—";
- if(!L){ ["rLX","rLY","rLS","rLR","rLO","rLAmt","rLSpd","rLeAv","rLeBv"].forEach(id=>$(id).disabled=true); return; }
- ["rLX","rLY","rLS","rLR","rLO","rLAmt","rLSpd","rLeAv","rLeBv"].forEach(id=>$(id).disabled=false);
- setRange("rLX","vLX",Math.round(L.x)); setRange("rLY","vLY",Math.round(L.y)); setRange("rLS","vLS",L.s.toFixed(2),L.s); setRange("rLR","vLR",Math.round(L.rot)+"°",L.rot); setRange("rLO","vLO",Math.round(L.op*100),L.op*100);
+ if(!L){ ["rLX","rLY","rLS","rLRot","rLO","rLAmt","rLSpd","rLeAv","rLeBv"].forEach(id=>$(id).disabled=true); return; }
+ ["rLX","rLY","rLS","rLRot","rLO","rLAmt","rLSpd","rLeAv","rLeBv"].forEach(id=>$(id).disabled=false);
+ setRange("rLX","vLX",Math.round(L.x)); setRange("rLY","vLY",Math.round(L.y)); setRange("rLS","vLS",L.s.toFixed(2),L.s); setRange("rLRot","vLRot",Math.round(L.rot)+"°",L.rot); setRange("rLO","vLO",Math.round(L.op*100),L.op*100);
  $("selLBlend").value=L.blend; $("selLAnim").value=L.anim; setRange("rLAmt","vLAmt",L.amt); setRange("rLSpd","vLSpd",L.spd);
  $("togFlipX").classList.toggle("on",L.flipX); $("togFlipY").classList.toggle("on",L.flipY);
  $("selLeA").value=L.eA||"none"; $("selLeB").value=L.eB||"none";
@@ -2494,7 +2494,7 @@ function syncAll(){
   rPhos:"phos", rCurve:"curve", rBeam:"beam", rBloom:"bloom",
   rTrailDecay:"trailDecay", rEvolve:"evolveRate", rMosh:"moshAmt", rPulse:"pulseAmt", rTime:"time", rParallax:"parallaxAmt",
   rLfoD:"lfoD", rLfoP:"lfoP", rBpm:"bpm", rSens:"sens", rGifSpd:"gifSpd", rQual:"qual", rSceneDwell:"sceneDwell",
-  rGenSize:"genSize", rLAmt:"_la", rLSpd:"_ls", rLX:"_lx", rLY:"_ly", rLS:"_ls2", rLR:"_lr", rLO:"_lo" };
+  rGenSize:"genSize", rLAmt:"_la", rLSpd:"_ls", rLX:"_lx", rLY:"_ly", rLS:"_ls2", rLRot:"_lr", rLO:"_lo" };
  for(const id in map){ const r=$(id); if(!r) continue; const k=map[id]; if(k.startsWith("_")) continue; r.value=S[k]; const v=$("v"+id.slice(1)); if(v){ const fmts={rRot:v=>v+"°",rFbRot:v=>(+v).toFixed(1)+"°",rFbHue:v=>v+"°",rSH:v=>v+"°",rHH:v=>v+"°",rLfoP:v=>v+"°",rTime:v=>(+v).toFixed(2)+"×",rGamma:v=>(+v).toFixed(2),rGifSpd:v=>(+v).toFixed(2)+"×",rQual:v=>(+v).toFixed(2),rSceneDwell:v=>(+v).toFixed(1),rJitter:v=>(+v).toFixed(1),rLS:v=>(+v).toFixed(2),rLO:v=>Math.round(v),rLAmt:v=>Math.round(v),rLSpd:v=>Math.round(v)}; v.textContent=(fmts[id]?fmts[id](S[k]):S[k]); } }
  // selects
  $("selAlgo").value=S.algo; $("selOut").value=S.outMode; $("selShape").value=S.shape; $("selMode").value=S.mode; $("selTemp").value=S.tempPat;
@@ -2598,7 +2598,7 @@ function wire(){
  bindRange("rLX","_lx",null,()=>{ const L=selLayer(); if(L){ L.x=+$("rLX").value; $("vLX").textContent=Math.round(L.x); compDirty=true; drawOverlay(); kick(); } });
  bindRange("rLY","_ly",null,()=>{ const L=selLayer(); if(L){ L.y=+$("rLY").value; $("vLY").textContent=Math.round(L.y); compDirty=true; drawOverlay(); kick(); } });
  bindRange("rLS","_ls2",null,()=>{ const L=selLayer(); if(L){ L.s=+$("rLS").value; $("vLS").textContent=L.s.toFixed(2); compDirty=true; drawOverlay(); kick(); } });
- bindRange("rLR","_lr",null,()=>{ const L=selLayer(); if(L){ L.rot=+$("rLR").value; $("vLR").textContent=Math.round(L.rot)+"°"; compDirty=true; drawOverlay(); kick(); } });
+ bindRange("rLRot","_lr",null,()=>{ const L=selLayer(); if(L){ L.rot=+$("rLRot").value; $("vLRot").textContent=Math.round(L.rot)+"°"; compDirty=true; drawOverlay(); kick(); } });
  bindRange("rLO","_lo",null,()=>{ const L=selLayer(); if(L){ L.op=+$("rLO").value/100; $("vLO").textContent=Math.round(L.op*100); compDirty=true; kick(); } });
  $("selLBlend").onchange=e=>{ const L=selLayer(); if(L){ L.blend=e.target.value; buildLayerUI(); compDirty=true; kick(); } };
  $("selLAnim").onchange=e=>{ const L=selLayer(); if(L){ L.anim=e.target.value; buildLayerUI(); compDirty=true; kick(); } };
@@ -3470,6 +3470,349 @@ body.cv-sleek[data-cvtheme="ocean"]{--bg:#071019;--bg2:#0a1622;--panel:#0e1c2b;-
     tk(); kick();
   };
   recStopRec = function(){ if(nativeRec){ clearInterval(nativeRec.iv); post({type: "recStop"}); $("recStatus").textContent = "finishing MP4…"; } else _recStop(); };
+})();
+</script>
+<style>
+/* CHROMAVORE studio enhancements v2: top bar actions, rail transport, per-layer controls, help */
+.hbtns button#btnUndo,.hbtns button#btnRedo{min-width:34px;padding:0 8px;font-size:15px}
+.hbtns button#btnUndo:disabled,.hbtns button#btnRedo:disabled{opacity:.35;cursor:default}
+.hbtns button#btnMotion.on{background:linear-gradient(135deg,var(--mag),var(--neon));color:#fff}
+#transport.inrail{position:static;transform:none;margin:2px 0 6px;justify-content:center;gap:4px;background:transparent;border:none;padding:0;backdrop-filter:none}
+#transport.inrail button{width:32px;min-height:28px;font-size:12px;border:1px solid var(--edge);background:var(--bg);border-radius:8px}
+#transport.inrail button.on{background:linear-gradient(135deg,var(--mag),var(--neon));color:#fff;border-color:transparent}
+.sec>.h .q{cursor:pointer}
+.sec>.h .q:hover{color:var(--ink);border-color:var(--neon)}
+#helpQ{width:100%;margin:8px 0 10px;padding:8px 10px;background:var(--bg);border:1px solid var(--edge);border-radius:8px;color:var(--ink);font:inherit}
+#helpBody{max-height:52vh;overflow:auto;text-align:left}
+#helpBody h3{margin:14px 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--neon)}
+#helpBody p{margin:0 0 6px;font-size:12px;color:var(--dim);line-height:1.5}
+#helpBody ul{margin:0 0 4px;padding-left:16px}
+#helpBody li{font-size:12px;line-height:1.55;margin:2px 0}
+#helpBody li b{color:var(--ink)}
+#helpBody .empty{color:var(--dim);font-size:12px;padding:12px 0}
+</style>
+<script>
+(function(){
+"use strict";
+/* ---------- cycle fix: palette overrides must survive Compose (frozen grain) ---------- */
+getPalette=function(){
+ let pal=curPal().map(c=>c.slice());
+ if(TT.palOv && !S.lock){ const tp=PALETTES[TT.palOv]; if(tp) pal=tp.colors.map(c=>c.slice()); }
+ if(S.sort==="luminance") pal.sort((a,b)=>(0.299*a[0]+0.587*a[1]+0.114*a[2])-(0.299*b[0]+0.587*b[1]+0.114*b[2]));
+ if(S.sort==="hue") pal.sort((a,b)=>Math.atan2(2*a[1]-a[0]-a[2],Math.sqrt(3)*(a[0]-a[2]))-Math.atan2(2*b[1]-b[0]-b[2],Math.sqrt(3)*(b[0]-b[2])));
+ if(S.sort==="reverse") pal.reverse();
+ if(S.palRot>0 && S.palRot<pal.length) pal=pal.slice(S.palRot).concat(pal.slice(0,S.palRot));
+ if(S.emph){ const e=S.emph/100; pal=pal.map(c=>{const l=0.299*c[0]+0.587*c[1]+0.114*c[2];const f=1+e*(l>128?1:-1);const nc=[clamp(c[0]*f,0,255),clamp(c[1]*f,0,255),clamp(c[2]*f,0,255)]; if(c[3]!==undefined)nc.push(c[3]); return nc;}); }
+ if(S.invert) pal=pal.map(c=>{const nc=[255-c[0],255-c[1],255-c[2]]; if(c[3]!==undefined)nc.push(c[3]); return nc;});
+ const key=pal.map(c=>(c[0]|0)+","+(c[1]|0)+","+(c[2]|0)).join("|");
+ if(key!==LUTkey){ LUTkey=key; LUT=buildLUT(pal); }
+ return pal;
+};
+
+/* ---------- per-layer state, canvas registry, dither cache ---------- */
+const registry=new Map();
+const origNewLayer=newLayer;
+newLayer=function(name,type,w,h){
+ const L=origNewLayer(name,type,w,h);
+ L.pal="global"; L.algo="global"; L.str=62; L.motOn=true; L.rev=0;
+ registry.set(L.id,L.canvas);
+ return L;
+};
+function bump(L){ L.rev=(L.rev||0)+1; L._dithKey=null; L._fxKey=null; }
+function cvDither(img,pal,al){
+ switch(al){
+  case "none": quantize(img,pal); break;
+  case "bayer2": ordered(img,pal,BAYER[2],2); break;
+  case "bayer4": ordered(img,pal,BAYER[4],4); break;
+  case "bayer8": ordered(img,pal,BAYER[8],8); break;
+  case "bayer16": ordered(img,pal,BAYER[16],16); break;
+  case "halftone": ordered(img,pal,HALFTONE,4); break;
+  case "bluenoise": blueNoise(img,pal); break;
+  case "cmyk": cmyk(img); break;
+  case "bitcrush": bitCrush(img,pal); break;
+  case "ghostplane": ghostPlane(img,pal); break;
+  case "dotgrid": case "weave": case "linesh": case "linesv": case "diag": case "checker": case "interference": case "hexpat": case "warptile": pattern(img,pal,al); break;
+  case "random": noiseDith(img,pal,S.seed); break;
+  case "scan": scanDith(img,pal,S.seed); break;
+  case "block": blockDith(img,pal,S.seed); break;
+  case "datarot": dataRot(img,pal,S.seed); break;
+  case "topo": topo(img,pal); break;
+  case "ramp": ramp(img,pal); break;
+  case "ydiff": diffuseY(img,pal); break;
+  case "wcblock": case "wccontour": case "wccross": case "wcoutline": case "wcparallel": woodcut(img,pal,al); break;
+  default: diffuse(img,pal,KERNELS[al]||KERNELS.fs);
+ }
+}
+function layerDither(L){
+ if((L.pal||"global")==="global" && (L.algo||"global")==="global"){ L._dithKey=null; L._dithCv=null; return; }
+ const key=[L.pal,L.algo,L.str,L.rev,L.canvas.width,L.canvas.height].join("|");
+ if(key===L._dithKey) return;
+ const cv=L._dithCv||(L._dithCv=document.createElement("canvas"));
+ if(cv.width!==L.canvas.width||cv.height!==L.canvas.height){ cv.width=L.canvas.width; cv.height=L.canvas.height; }
+ const x=cv.getContext("2d",{willReadFrequently:true});
+ x.setTransform(1,0,0,1,0,0); x.globalAlpha=1; x.globalCompositeOperation="source-over";
+ x.clearRect(0,0,cv.width,cv.height); x.drawImage(L.canvas,0,0);
+ const img=x.getImageData(0,0,cv.width,cv.height);
+ const keep={palette:S.palette,customPal:S.customPal,levels:S.levels,strength:S.strength};
+ if(L.pal!=="global"){ S.palette=L.pal; S.customPal=null; }
+ S.strength=L.str===undefined?62:L.str;
+ cvDither(img,getPalette(),L.algo==="global"?S.algo:L.algo);
+ x.putImageData(img,0,0);
+ Object.assign(S,keep);
+ L._dithKey=key;
+}
+const origComposite=composite;
+composite=function(now){
+ for(const L of layers){
+  if(L._lastCv!==L.canvas){ L._lastCv=L.canvas; bump(L); registry.set(L.id,L.canvas); }
+  layerDither(L);
+  if(L._dithKey){ L._saveCv=L.canvas; L.canvas=L._dithCv; }
+ }
+ origComposite(now);
+ for(const L of layers){ if(L._saveCv){ L.canvas=L._saveCv; L._saveCv=null; } }
+};
+
+/* ---------- perf: cache static per-layer FX (readback-heavy invert/thresh/scan/pixel) ---------- */
+const origLfx=lfxRun;
+lfxRun=function(L,now){
+ const a=L.eA||"none", b=L.eB||"none";
+ if(a==="none"&&b==="none") return L.canvas;
+ const staticFx=a!=="glitch"&&b!=="glitch";
+ const key=[a,L.eAv,b,L.eBv,L.rev,L._dithKey||"",S.turbo?1:0,L.canvas.width,L.canvas.height].join("|");
+ if(staticFx&&key===L._fxKey&&L._fxCv) return L._fxCv;
+ const res=origLfx(L,now);
+ if(staticFx){
+  const c=L._fxCv||(L._fxCv=document.createElement("canvas"));
+  if(c.width!==res.width||c.height!==res.height){ c.width=res.width; c.height=res.height; }
+  c.getContext("2d").drawImage(res,0,0);
+  L._fxKey=key;
+  return c;
+ }
+ return res;
+};
+
+/* ---------- per-layer motion: individual on/off + four new modes ---------- */
+const origLayerMot=layerMot;
+layerMot=function(L,now,dt){
+ if(L.motOn===false) return null;
+ const a=(L.amt===undefined?40:L.amt)/100, sp=(L.spd===undefined?50:L.spd)/50, ph=(L.ph||0)+now*.001*sp;
+ switch(L.anim){
+  case "spiral": { const r=(40+((ph*10)%140))*a; return {dx:Math.cos(ph)*r, dy:Math.sin(ph)*r, dr:0, ds:1}; }
+  case "swing": return {dx:Math.sin(ph)*18*a, dy:0, dr:Math.sin(ph)*35*a, ds:1};
+  case "float": return {dx:0, dy:Math.sin(ph*.6)*30*a, dr:Math.sin(ph*.3)*3*a, ds:1};
+  case "tremor": { const r=rng32((now*.02|0)+L.id*131); return {dx:(r()-.5)*16*a, dy:(r()-.5)*12*a, dr:(r()-.5)*24*a, ds:1}; }
+ }
+ const keep=S.animLayers; S.animLayers=true;
+ const res=origLayerMot(L,now,dt);
+ S.animLayers=keep;
+ return res;
+};
+const origMotionActive=motionActive;
+motionActive=function(){ return origMotionActive() || layers.some(L=>L.motOn!==false&&L.anim&&L.anim!=="none"); };
+
+/* ---------- perf: stop the idle render loop (compDirty was never cleared upstream) ---------- */
+const origRender=render;
+render=function(now){
+ const perLayerMot=layers.some(L=>L.motOn!==false&&L.anim&&L.anim!=="none");
+ if(perLayerMot && !S.animLayers) compDirty=true;
+ origRender(now);
+ if(!S.animLayers && !S.parallax && !perLayerMot) compDirty=false;
+};
+const origOverlay=drawOverlay; let ovQ=false;
+drawOverlay=function(){ if(ovQ) return; ovQ=true; requestAnimationFrame(()=>{ ovQ=false; origOverlay(); }); };
+$("overlay").addEventListener("pointerup",()=>{ const L=selLayer(); if(L) bump(L); });
+
+/* ---------- history covers layers too; top-bar undo/redo/motion/mutate ---------- */
+snapshot=function(){
+ return JSON.stringify({S:S, sel:selLayerId, layers:layers.map(L=>({id:L.id,name:L.name,type:L.type,x:L.x,y:L.y,s:L.s,rot:L.rot,op:L.op,blend:L.blend,flipX:L.flipX,flipY:L.flipY,vis:L.vis,lock:L.lock,anim:L.anim,amt:L.amt,spd:L.spd,depth:L.depth,ph:L.ph,eA:L.eA,eAv:L.eAv,eB:L.eB,eBv:L.eBv,pal:L.pal,algo:L.algo,str:L.str,motOn:L.motOn,rev:L.rev,w:L.canvas.width,h:L.canvas.height}))});
+};
+applySnapshot=function(s){
+ try{
+  const o=JSON.parse(s); const keepLive=S.live, keepAudio=S.audio;
+  Object.assign(S,o.S||o); S.live=keepLive; S.audio=keepAudio;
+  if(o.layers){
+   layers.length=0;
+   o.layers.forEach(m=>{ const cv=registry.get(m.id); if(!cv) return; const L=origNewLayer(m.name,m.type,m.w,m.h); Object.assign(L,m); L.canvas=cv; registry.set(L.id,cv); layers.push(L); });
+   selLayerId=o.sel;
+  }
+  compDirty=true; syncAll(); buildFxUI(); buildLayerUI(); buildSeqSteps(); render(performance.now()); kick();
+ }catch(e){ log("applySnapshot fail","err"); }
+};
+function syncHist(){ const u=$("btnUndo"), r=$("btnRedo"); if(u) u.disabled=histIdx<=0; if(r) r.disabled=histIdx>=hist.length-1; }
+const origUndo=undo, origRedo=redo, origPush=pushHistory;
+undo=function(){ origUndo(); syncHist(); };
+redo=function(){ origRedo(); syncHist(); };
+pushHistory=function(){ origPush(); syncHist(); };
+const hb=document.querySelector(".hbtns");
+function tb(id,label,title,fn){ const b=document.createElement("button"); b.id=id; b.textContent=label; b.title=title; b.onclick=fn; hb.insertBefore(b,$("btnFull")); return b; }
+tb("btnUndo","↶","Undo (Ctrl+Z)",()=>undo());
+tb("btnRedo","↷","Redo (Ctrl+Shift+Z)",()=>redo());
+const bm=tb("btnMotion","▶ Motion","Start / stop live motion",()=>setLive(!S.live));
+tb("btnMutate","✦ Mutate","Nudge settings randomly (evolve one step)",()=>mutate());
+const origSetLive=setLive;
+setLive=function(v){ origSetLive(v); bm.textContent=v?"❚❚ Motion":"▶ Motion"; bm.classList.toggle("on",v); };
+syncHist();
+
+/* ---------- transport: out of the canvas, into the pinned Live controls rail ---------- */
+const tr=$("transport"); $("core").insertBefore(tr,$("cRows")); tr.classList.add("inrail");
+
+/* ---------- per-layer palette / dither / strength / motion controls ---------- */
+const tBody=$("rLRot").closest(".sec").querySelector(".body");
+const mkRow=(html)=>{ const d=document.createElement("div"); d.className="row"; d.innerHTML=html; return d; };
+const palRow=mkRow('<label>Palette</label><select id="selLPal" style="flex:1"></select>');
+const algoRow=mkRow('<label>Dither</label><select id="selLAlgo" style="flex:1"></select>');
+const strRow=mkRow('<label>Strength</label><input type="range" id="rLStr" min="0" max="100" value="62"><span class="val" id="vLStr">62</span>');
+const chipsRow=tBody.querySelector(".chips");
+tBody.insertBefore(palRow,chipsRow); tBody.insertBefore(algoRow,chipsRow); tBody.insertBefore(strRow,chipsRow);
+{ const p=$("selLPal"); p.innerHTML='<option value="global">Global palette</option>'+PAL_KEYS.map(k=>'<option value="'+k+'">'+PALETTES[k].name+'</option>').join("");
+  const a=$("selLAlgo"); a.innerHTML='<option value="global">Global engine</option>'+ALGOS.map(k=>'<option value="'+k+'">'+(ALGO_NAME[k]||k)+'</option>').join(""); }
+const mBody=$("selLAnim").closest(".sec").querySelector(".body");
+const motChip=document.createElement("div"); motChip.className="chip on"; motChip.id="togLMot"; motChip.textContent="Motion on";
+mBody.querySelector(".chips").prepend(motChip);
+[["spiral","Spiral"],["swing","Swing"],["float","Float"],["tremor","Tremor"]].forEach(o=>{ const el=document.createElement("option"); el.value=o[0]; el.textContent=o[1]; $("selLAnim").appendChild(el); });
+$("selLPal").onchange=e=>{ const L=selLayer(); if(L){ L.pal=e.target.value; bump(L); compDirty=true; kick(); pushHistorySoon(); } };
+$("selLAlgo").onchange=e=>{ const L=selLayer(); if(L){ L.algo=e.target.value; bump(L); compDirty=true; kick(); pushHistorySoon(); } };
+$("rLStr").addEventListener("input",e=>{ const L=selLayer(); if(L){ L.str=+e.target.value; $("vLStr").textContent=L.str; bump(L); compDirty=true; kick(); pushHistorySoon(); } });
+motChip.onclick=()=>{ const L=selLayer(); if(L){ L.motOn=L.motOn===false; motChip.classList.toggle("on",L.motOn!==false); compDirty=true; kick(); pushHistorySoon(); } };
+const origSyncLC=syncLayerControls;
+syncLayerControls=function(){
+ origSyncLC();
+ const L=selLayer(); const ids=["selLPal","selLAlgo","rLStr","togLMot"];
+ if(!L){ ids.forEach(i=>{ const el=$(i); if(el) el.disabled=true; }); return; }
+ ids.forEach(i=>{ const el=$(i); if(el) el.disabled=false; });
+ $("selLPal").value=L.pal||"global"; $("selLAlgo").value=L.algo||"global";
+ setRange("rLStr","vLStr",L.str===undefined?62:L.str,L.str===undefined?62:L.str);
+ motChip.classList.toggle("on",L.motOn!==false);
+};
+
+/* ---------- searchable help + per-section ? explainers ---------- */
+const SEC_DESC={
+ "Dither Engine":"How pixels are quantized to the palette. Error-diffusion kernels spread quantization error to neighbours (organic grain); ordered engines use threshold matrices (crisp patterns); blue-noise is film-grain smooth; CMYK prints rotated ink dots. Pick a family here, then tune Cell and Dither strength.",
+ "Output Mode":"How the dithered grid is presented: square pixels, ASCII/braille glyphs, CRT phosphor, halftone dots, dot matrix or hex cells. Shape masks the cell geometry.",
+ "Grid + Pattern":"Cell size sets the dither grid resolution; Pattern scale/rotate/offsets move the threshold matrix; Jitter and Micro Pattern add sub-cell texture.",
+ "Luma Shapes":"Replaces cell geometry with luminance-driven shapes (circle/diamond/hex) for a plotted look.",
+ "Micro Pattern":"Sub-cell texture overlaid on the dither grid.",
+ "Performance":"Quality scale, auto-quality governor, resolution cap and turbo. Lower quality = fewer grid cells = faster frames; the governor protects the frame budget automatically.",
+ "Palette":"The colour set every engine quantizes to. Cycle steps through palettes on a timer; Shuffle randomizes the order; Lock freezes palette overrides.",
+ "Palette Designer":"Edit, extract, sort and shuffle custom palette colours, including per-colour alpha.",
+ "Color Lab":"Per-channel lift/gain and hue/saturation wheels applied in Lab space before and after dithering.",
+ "Adjust":"Brightness, contrast, saturation, hue, temperature, gamma, exposure, vibrance and tint applied to the grid before dithering.",
+ "FX Stack":"Post effects applied to the finished frame (glow, scanlines, grain, glitch, vignette…). Each has an amount slider and on/off chip.",
+ "Flow Feedback":"Domain-warped feedback of the previous frame into the next — liquid motion trails.",
+ "Flurry":"Particle flurry overlay driven by luminance.",
+ "Neo Glow":"Bloom/glow pass over bright cells.",
+ "CRT Lab":"Phosphor mask, curvature, beam and bloom for the CRT output mode.",
+ "Feedback Loop":"Ghosting: blends the previous frame back in with zoom/rotation/hue drift and decay.",
+ "Live Mode":"Live renders continuously (motion, temporal grain, sequencer). Off = single frames on demand, which is cheapest.",
+ "Global Motion":"Camera-level zoom/spin/pan/shake/skew/wave/swirl/ripple with per-axis modes and speeds; pre stage moves the source, post stage moves the finished frame.",
+ "LFO Modulation":"Low-frequency oscillators modulating motion parameters over time.",
+ "Motion Lab":"Wave/swirl/ripple distortion fields and edge mirror/wrap behaviour.",
+ "Parallax":"Pointer-driven depth offset between layers.",
+ "8-Step Sequencer":"Timed step sequence of FX/palette/algo changes at the project BPM.",
+ "Beat Sync":"Syncs sequencer and pulses to detected audio beats.",
+ "Collage Stack":"Layer list: reorder, hide, lock, select. Layers composite over the source before dithering.",
+ "Transform":"Position, scale, rotation, opacity, blend mode and two stackable per-layer FX for the selected layer.",
+ "Per-Layer Motion":"Each layer can animate independently (drift/spin/pulse/orbit/… plus spiral/swing/float/tremor). Motion on toggles just this layer; Amount and Speed scale its path.",
+ "Scenes":"Saved whole-state snapshots you can recall instantly.",
+ "Project":"Save/load state, presets and factory reset.",
+ "Audio Reactive":"Mic FFT drives visuals: sensitivity and band routing (bass/mid/high) into zoom, feedback, hue, glitch and more.",
+ "Routing":"Which visual parameter each audio band modulates.",
+ "Source":"Open images/video, link loader, camera and generator sources.",
+ "Camera":"Live camera source with zoom, torch and facing controls.",
+ "Source Generators":"Procedural test cards, gradients and noise sources.",
+ "Record":"Capture the canvas to video (web MediaRecorder or native H.264 on iPad), with shape presets, quality and mic audio.",
+ "GIF Playback":"Animated GIF source playback speed and frame handling.",
+ "State":"Saved settings slot and restore.",
+ "Debug Log":"Engine log of loads, errors and performance events.",
+ "Presets":"One-tap curated looks (palette + engine + FX combos)."
+};
+const OPT_DESC={
+ rCell:"Size of one dither cell in output pixels. Bigger = chunkier and faster.",
+ rStrength:"Dither amplitude: how far threshold noise pushes pixels across palette boundaries. 0 = flat quantize.",
+ rScale:"Threshold matrix scale (pattern zoom).",
+ rRot:"Rotates the threshold matrix, not the image.",
+ rOffX:"Horizontal matrix offset.", rOffY:"Vertical matrix offset.",
+ rJitter:"Temporal grain amount in live mode.",
+ selAlgo:"The dither engine. Families: error diffusion (fs/atkinson/sierra…), ordered (bayer/halftone), blue-noise, pattern, woodcut/carve.",
+ selOut:"Presentation mode for the dithered grid.",
+ selShape:"Cell geometry mask.",
+ togSerp:"Alternates scan direction each row to kill diffusion worm artifacts.",
+ rLevels:"Number of gray/RGB levels when using those palettes.",
+ rPalRot:"Rotates palette order (which colour maps to darkest).",
+ rEmph:"Pushes palette colours away from mid luminance for punchier contrast.",
+ togCycle:"Steps through all palettes on a timer (works with layers too).",
+ togCycSh:"Shuffles the cycle order.", togLock:"Freezes palette overrides (cycle/audio).",
+ rCycSec:"Seconds per palette step in cycle mode.",
+ rBright:"Additive brightness.", rContrast:"S-curve contrast around mid gray.", rSat:"Saturation.", rHue:"Hue rotation in degrees.",
+ rTemp:"Warm/cool shift.", rGamma:"Gamma curve (mid-tone lift).", rExp:"Exposure stops.", rVib:"Vibrance (saturation weighted to mids).", rTint:"Green/magenta tint.",
+ rZoom:"Camera zoom amount.", rSpin:"Camera rotation amount.", rPan:"Camera travel amount.", rShake:"Random camera shake.", rSkew:"Shear amount.",
+ rWave:"Wave distortion amount.", rSwirl:"Vortex amount.", rRipple:"Radial ripple amount.",
+ rFeedback:"Ghost blend amount of the previous frame.", rFbDecay:"How fast the ghost fades.", rFbRot:"Ghost rotation per frame.", rFbHue:"Ghost hue drift.",
+ rFlowAmt:"Flow feedback strength.", rFlowScale:"Flow warp scale.", rFlowSpeed:"Flow warp speed.",
+ rQual:"Render quality scale (grid resolution multiplier).", rMaxRes:"Longest-edge cap for source/output resolution.",
+ rLX:"Layer X position.", rLY:"Layer Y position.", rLS:"Layer scale.", rLRot:"Layer rotation in degrees.", rLO:"Layer opacity.",
+ selLBlend:"Compositing blend mode of this layer over the source.",
+ selLeA:"First per-layer effect (glitch/chroma/scan/pixelate/invert/threshold).", selLeB:"Second stacked per-layer effect.",
+ rLeAv:"Amount of effect A.", rLeBv:"Amount of effect B.",
+ selLAnim:"Motion path for this layer.", rLAmt:"Motion amount.", rLSpd:"Motion speed.",
+ selLPal:"Palette used to dither THIS layer before compositing (Global = use main palette).",
+ selLAlgo:"Dither engine for THIS layer (Global = use main engine).",
+ rLStr:"Dither strength for this layer's own dither pass.",
+ togLMot:"Enables/disables motion for this layer only.",
+ togCompose:"Composites layers into the source and freezes temporal grain for precise placement.",
+ togAnimLayers:"Global switch for layer animation; individual layers can also opt in via Motion on.",
+ togFlipX:"Mirror layer horizontally.", togFlipY:"Mirror layer vertically.",
+ rSens:"Mic sensitivity.", rAAmt:"Audio modulation amount.",
+ rBpm:"Sequencer tempo.", rTime:"Live time scale.",
+ rQual2:"Quality scale.", rParallax:"Parallax depth amount."
+};
+const EXTRA_HELP=[
+ ["Top Bar","Open/Link/Cam/Source load media; Random/Chaos/Clean remix or reset settings; ↶ / ↷ undo and redo settings and layer transforms; ▶ Motion starts/stops live rendering; ✦ Mutate nudges settings one evolutionary step; Export saves image/video; ? opens this help."],
+ ["Transport (rail)","The old floating canvas bar now lives in the pinned Live controls rail: ▶ live, ⏭ single step, ▦ scenes,  audio, 〰 flow feedback, ● record. Same shortcuts: L, ., S, A, F."],
+ ["Themes","The pill at the top right switches six studio themes (Void, Graphite, Paper, Acid, Ember, Ocean). Choice persists across launches."],
+ ["Undo & History","Every settings change and layer transform is snapshotted (debounced). Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z redo. Paint strokes have their own undo inside the brush. Layer pixel content is kept per layer id, so undo restores transforms and ordering without losing pixels."],
+ ["Native Media (iPad)","In the iOS app, import uses the system photo picker, camera/mic/record use native AVFoundation, and exports save to Photos. The web studio remains the render engine."],
+ ["Shortcuts","L live · . step · S scenes · A audio · F flow · Ctrl+Z undo · Ctrl+Shift+Z redo · two-finger pinch scales/rotates the selected layer."]
+];
+const mHelp=$("mHelp"), box=mHelp.querySelector(".box");
+box.innerHTML='<button class="close tiny" data-close>✕</button><h2>CHROMAVORE <span>help</span></h2><div class="sub">Search every section and control. Click a section\'s ? chip to jump straight to it.</div><input id="helpQ" type="search" placeholder="Search help… (e.g. dither, layer, cycle)"><div id="helpBody"></div>';
+box.querySelector("[data-close]").onclick=()=>mHelp.classList.remove("on");
+function helpEntries(){
+ const out=[];
+ document.querySelectorAll(".sec").forEach(sec=>{
+  const tEl=sec.querySelector(".h .t"); if(!tEl) return;
+  const title=tEl.textContent.replace(/\s*✦.*$/,"").trim();
+  const opts=[];
+  if(title!=="Dither Engine"){
+   sec.querySelectorAll(".row").forEach(row=>{
+    const lab=row.querySelector("label"); const ctl=row.querySelector("input,select");
+    if(!lab||!ctl) return;
+    const d=OPT_DESC[ctl.id]; if(d) opts.push([lab.textContent.trim(),d]);
+   });
+   sec.querySelectorAll(".chip[id]").forEach(ch=>{ const d=OPT_DESC[ch.id]; if(d) opts.push([ch.textContent.trim(),d]); });
+  }
+  out.push({title:title, desc:SEC_DESC[title]||("Controls for "+title+"."), opts:opts});
+ });
+ EXTRA_HELP.forEach(e=>out.push({title:e[0], desc:e[1], opts:[]}));
+ return out;
+}
+function renderHelp(q){
+ q=(q||"").toLowerCase().trim();
+ const es=helpEntries().filter(e=>!q || (e.title+" "+e.desc+" "+e.opts.map(o=>o[0]+" "+o[1]).join(" ")).toLowerCase().includes(q));
+ $("helpBody").innerHTML=es.length? es.map(e=>'<h3>'+e.title+'</h3><p>'+e.desc+'</p>'+(e.opts.length?'<ul>'+e.opts.map(o=>'<li><b>'+o[0]+'</b> — '+o[1]+'</li>').join("")+'</ul>':"")).join("") : '<div class="empty">No help entries match “'+q+'”.</div>';
+}
+function openHelp(filter){ mHelp.classList.add("on"); $("helpQ").value=filter||""; renderHelp(filter); }
+$("helpQ").addEventListener("input",e=>renderHelp(e.target.value));
+$("btnHelp").onclick=()=>openHelp("");
+document.querySelectorAll(".sec>.h").forEach(h=>{
+ if(!h.querySelector(".q")){ const q=document.createElement("div"); q.className="q"; q.textContent="?"; q.title="About this section"; h.insertBefore(q,h.querySelector(".chev")); }
+});
+document.addEventListener("click",e=>{
+ const q=e.target.closest && e.target.closest(".sec>.h .q");
+ if(q){ e.stopPropagation(); const t=q.closest(".sec").querySelector(".h .t"); openHelp(t?t.textContent.replace(/\s*✦.*$/,"").trim():""); }
+},true);
+renderHelp("");
+window.__cvEnh={registry:registry, openHelp:openHelp, renderHelp:renderHelp, bump:bump, layerDither:layerDither};
 })();
 </script>
 </body>

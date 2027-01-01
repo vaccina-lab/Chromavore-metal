@@ -3336,14 +3336,34 @@ body.cv-sleek[data-cvtheme="ocean"]{--bg:#071019;--bg2:#0a1622;--panel:#0e1c2b;-
     onPick: function(m){
       var items = m.items || []; if(!items.length) return;
       items.forEach(function(it, idx){
-        var src = it.dataURL || it.url; if(!src) return;
-        fetch(src).then(function(r){ return r.blob(); }).then(function(b){
-          var type = b.type || (it.kind === "video" ? "video/mp4" : it.kind === "gif" ? "image/gif" : "image/jpeg");
-          var f = new File([b], it.name || "pick", {type: type});
-          loadFileAsSource(f, !!m.asLayer || idx > 0);
-        }).catch(function(){ toast("import failed"); });
+        var asL = !!m.asLayer || idx > 0;
+        if(it.kind === "video" && it.url){
+          fetch(it.url).then(function(r){ return r.blob(); }).then(function(b){
+            loadFileAsSource(new File([b], it.name || "clip.mp4", {type: "video/mp4"}), asL);
+          }).catch(function(){ toast("import failed"); });
+          return;
+        }
+        if(!it.dataURL) return;
+        if(it.kind === "gif" && window.gifuct){
+          try{
+            var bin = atob(it.dataURL.split(",")[1]);
+            var arr = new Uint8Array(bin.length);
+            for(var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            var g = window.gifuct.parseGIF(arr.buffer), fr = window.gifuct.decompressFrames(g, true);
+            playGif(fr, g.lsd); log("gif " + fr.length + " frames", "ok");
+          }catch(e){ toast("gif decode failed"); }
+          return;
+        }
+        var im = new Image();
+        im.onload = function(){ if(asL){ addImageLayer(im, it.name); } else { setBase(im, "image"); lastImg = im; } };
+        im.onerror = function(){
+          if(it.retry){ toast("image decode failed"); log("import decode failed", "err"); return; }
+          post({type: "reencode", dataURL: it.dataURL, name: it.name || "pick.jpg", asLayer: asL});
+        };
+        im.src = it.dataURL;
       });
     },
+    onPickError: function(m){ toast("import: " + m.msg); },
     onCamCaps: function(c){ camCaps = c; syncCamUI(); },
     onCamState: function(s){ if(!s.on) nativeCamOff(); if(s.error) toast("camera: " + s.error); },
     onAudio: function(m){ nativeBins = m.bins; },

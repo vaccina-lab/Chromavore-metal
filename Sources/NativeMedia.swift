@@ -95,6 +95,21 @@ final class NativeMedia: NSObject, PHPickerViewControllerDelegate, AVCaptureVide
         }
     }
 
+    /// Web could not decode the picked representation (e.g. HEIC): re-encode via UIImage to JPEG.
+    func reencode(dataURL: String, name: String, asLayer: Bool) {
+        work.async { [weak self] in
+            guard let self = self, let comma = dataURL.firstIndex(of: ","),
+                  let data = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])),
+                  let img = UIImage(data: data),
+                  let jpeg = img.jpegData(compressionQuality: 0.92) else {
+                self?.post("onPickError", ["msg": "decode failed"]); return
+            }
+            self.post("onPick", ["items": [["name": name, "kind": "image", "retry": true,
+                                           "dataURL": "data:image/jpeg;base64," + jpeg.base64EncodedString()]],
+                                 "asLayer": asLayer])
+        }
+    }
+
     private func present(_ vc: UIViewController) {
         guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
               let root = scene.windows.first?.rootViewController else { return }

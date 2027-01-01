@@ -29,6 +29,9 @@ final class WebBridge: NSObject, WKScriptMessageHandler {
         switch type {
         case "share": share(body)
         case "pick": model?.native.pick(asLayer: body["asLayer"] as? Bool ?? false)
+        case "reencode": model?.native.reencode(dataURL: body["dataURL"] as? String ?? "",
+                                                 name: body["name"] as? String ?? "pick.jpg",
+                                                 asLayer: body["asLayer"] as? Bool ?? false)
         case "camStart": model?.native.camStart(facing: body["facing"] as? String ?? "environment")
         case "camStop": model?.native.camStop()
         case "camConfig": model?.native.camConfig(zoom: body["zoom"] as? Double, torch: body["torch"] as? Bool, facing: body["facing"] as? String)

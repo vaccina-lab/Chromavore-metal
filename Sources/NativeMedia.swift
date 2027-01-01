@@ -223,6 +223,9 @@ final class NativeMedia: NSObject, PHPickerViewControllerDelegate, AVCaptureVide
 
     private func audioTap(_ buf: AVAudioPCMBuffer) {
         guard audioOn, let setup = fftSetup, let ch = buf.floatChannelData?[0] else { return }
+        if recWriting, let af = recAudioFile {
+            work.async { try? af.write(from: buf) }
+        }
         let n = 1024
         guard Int(buf.frameLength) >= n else { return }
         let half = n / 2
@@ -273,7 +276,7 @@ final class NativeMedia: NSObject, PHPickerViewControllerDelegate, AVCaptureVide
         } catch { hapticEngine = nil; hapticPlayer = nil }
     }
 
-    // MARK: Export (AVAssetWriter H.264) — used only when web MediaRecorder is unavailable
+    // MARK: Export (AVAssetWriter H.264 + mic audio mux) — used only when web MediaRecorder is unavailable
     private var writer: AVAssetWriter?
     private var recVideoInput: AVAssetWriterInput?
     private var recAdaptor: AVAssetWriterInputPixelBufferAdaptor?
@@ -281,13 +284,14 @@ final class NativeMedia: NSObject, PHPickerViewControllerDelegate, AVCaptureVide
     private var recFps: Int32 = 30
     private var recWriting = false
     private var recURL: URL?
-    private var recName = "chromavore.mp4"
+    private var recAudioFile: AVAudioFile?
+    private var recAudioURL: URL?
 
     func recStart(w: Int, h: Int, fps: Int, aud: Bool, bitrate: Int) {
         work.async { [weak self] in
             guard let self = self, !self.recWriting else { return }
-            let name = "rec-" + UUID().uuidString.prefix(8) + ".mp4"
-            let url = self.nativeRoot.appendingPathComponent(name)
+            let stem = "rec-" + UUID().uuidString.prefix(8)
+            let url = self.nativeRoot.appendingPathComponent(stem + "-v.mp4")
             try? FileManager.default.removeItem(at: url)
             guard let wr = try? AVAssetWriter(outputURL: url, fileType: .mp4) else {
                 self.post("onRecError", ["msg": "writer init failed"]); return
@@ -305,11 +309,18 @@ final class NativeMedia: NSObject, PHPickerViewControllerDelegate, AVCaptureVide
             let ad = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: vi, sourcePixelBufferAttributes: attrs)
             guard wr.canAdd(vi) else { self.post("onRecError", ["msg": "cannot add video input"]); return }
             wr.add(vi)
+            if aud {
+                let aurl = self.nativeRoot.appendingPathComponent(stem + "-a.caf")
+                let fmt = self.engine.inputNode.outputFormat(forBus: 0)
+                if fmt.sampleRate > 0, let af = try? AVAudioFile(forWriting: aurl, settings: fmt.settings) {
+                    self.recAudioFile = af; self.recAudioURL = aurl
+                }
+            }
             guard wr.startWriting() else { self.post("onRecError", ["msg": "startWriting failed"]); return }
             wr.startSession(atSourceTime: .zero)
             self.writer = wr; self.recVideoInput = vi; self.recAdaptor = ad
             self.recFrameIndex = 0; self.recFps = Int32(max(1, fps))
-            self.recURL = url; self.recName = name; self.recWriting = true
+            self.recURL = url; self.recWriting = true
             self.post("onRecState", ["on": true])
         }
     }
@@ -347,17 +358,58 @@ final class NativeMedia: NSObject, PHPickerViewControllerDelegate, AVCaptureVide
             guard let self = self, self.recWriting, let wr = self.writer else { return }
             self.recWriting = false
             self.recVideoInput?.markAsFinished()
-            let url = self.recURL, name = self.recName
+            self.recAudioFile = nil
+            let aurl = self.recAudioURL; self.recAudioURL = nil
+            let url = self.recURL
             wr.finishWriting { [weak self] in
                 guard let self = self, let url = url else { return }
-                let size = ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int) ?? 0
-                PHPhotoLibrary.shared().performChanges({
-                    PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
-                }, completionHandler: { _, _ in })
-                self.post("onRecDone", ["name": name, "url": "/native/" + name, "size": size,
-                                        "saved": wr.status == .completed])
-                self.writer = nil; self.recVideoInput = nil; self.recAdaptor = nil
+                if let aurl = aurl, FileManager.default.fileExists(atPath: aurl.path) {
+                    self.mux(video: url, audio: aurl)
+                } else {
+                    self.finalize(url)
+                }
             }
         }
+    }
+
+    private func mux(video: URL, audio: URL) {
+        let comp = AVMutableComposition()
+        let va = AVURLAsset(url: video), aa = AVURLAsset(url: audio)
+        guard let vt = va.tracks(withMediaType: .video).first,
+              let at = aa.tracks(withMediaType: .audio).first,
+              let cv = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
+              let ca = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else {
+            finalize(video); return
+        }
+        let dur = CMTimeMinimum(va.duration, aa.duration)
+        do {
+            try cv.insertTimeRange(CMTimeRange(start: .zero, duration: dur), of: vt, at: .zero)
+            try ca.insertTimeRange(CMTimeRange(start: .zero, duration: dur), of: at, at: .zero)
+        } catch { finalize(video); return }
+        let out = nativeRoot.appendingPathComponent("rec-" + UUID().uuidString.prefix(8) + ".mp4")
+        guard let ex = AVAssetExportSession(asset: comp, presetName: AVAssetExportPresetHighestQuality) else {
+            finalize(video); return
+        }
+        ex.outputURL = out; ex.outputFileType = .mp4
+        ex.exportAsynchronously { [weak self] in
+            guard let self = self else { return }
+            if ex.status == .completed {
+                try? FileManager.default.removeItem(at: video)
+                try? FileManager.default.removeItem(at: audio)
+                self.finalize(out)
+            } else {
+                self.finalize(video)
+            }
+        }
+    }
+
+    private func finalize(_ url: URL) {
+        let name = url.lastPathComponent
+        let size = ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int) ?? 0
+        PHPhotoLibrary.shared().performChanges({
+            PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
+        }, completionHandler: { _, _ in })
+        post("onRecDone", ["name": name, "url": "/native/" + name, "size": size, "saved": true])
+        writer = nil; recVideoInput = nil; recAdaptor = nil
     }
 }

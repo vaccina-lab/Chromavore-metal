@@ -90,8 +90,8 @@ Native media services (Option 2, `Sources/NativeMedia.swift`) go beyond a web wr
 - **AVCaptureSession** camera with torch, zoom and front/back switching; frames feed the web
   renderer over the loopback host.
 - **AVAudioEngine** FFT drives the audio-reactive engine, with **CoreHaptics** beat feedback.
-- **AVAssetWriter** H.264/MP4 export saved to Photos, used when WKWebView's MediaRecorder is
-  unavailable; native share sheet for all saves.
+- **AVAssetWriter** H.264/MP4 export with muxed microphone audio, saved to Photos, used when
+  WKWebView's MediaRecorder is unavailable; native share sheet for all saves.
 
 ## Bundled dependency (no remote code)
 `gifuct-js` 2.1.2 is bundled locally (`Resources/www/gifuct-js.min.js`); the HTML loads it from

@@ -842,11 +842,13 @@ function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("sho
 window.addEventListener("error",e=>{ log("ERROR "+(e.message||e)+" @"+(e.lineno||"?"),"err"); });
 
 /* ---------- canvas pool ---------- */
-const out=$("out"), octx=out.getContext("2d",{alpha:true});
+// CPU-backed: WKWebView purges accelerated canvas IOSurfaces under memory pressure
+// (LiveContainer), which read back empty and composite black until reallocated.
+const out=$("out"), octx=out.getContext("2d",{alpha:true,willReadFrequently:true});
 const overlay=$("overlay"), ovctx=overlay.getContext("2d");
 function mk(w,h){ const c=document.createElement("canvas"); if(w){c.width=w;c.height=h;} return c; }
-const base=mk(), bx=base.getContext("2d");          // raw source
-const comp=mk(), cx=comp.getContext("2d");            // composited source+layers
+const base=mk(), bx=base.getContext("2d",{willReadFrequently:true});          // raw source
+const comp=mk(), cx=comp.getContext("2d",{willReadFrequently:true});            // composited source+layers
 const grid=mk(), gx=grid.getContext("2d",{willReadFrequently:true}); // dither grid
 const fbA=mk(), fbAx=fbA.getContext("2d");            // feedback buffer
 const fbB=mk(), fbBx=fbB.getContext("2d");
@@ -1264,7 +1266,7 @@ function oklchToRgb(L,C,H){
 /* ---------- FX ---------- */
 function fxOn(f){ if(S.seqPlay){ const map=seqMapDefault[S.seqFx]||S.seqArmed; if(f.id===S.seqFx) return !!S.seqArmed[seqStep]; } return f.on; }
 function snapFx(){ if(fxSrc!==out){ fxSrc=out; fxCtx=octx; } tmp.width=out.width; tmp.height=out.height; tx.drawImage(out,0,0); }
-function halfFx(fn){ const w=out.width,h=out.height, div=(w*h>1280*720)?3:2; const pw=Math.max(2,(w/div)|0), ph=Math.max(2,(h/div)|0);
+function halfFx(fn){ const w=out.width,h=out.height, div=IS_IPAD?3:((w*h>1280*720)?3:2); const pw=Math.max(2,(w/div)|0), ph=Math.max(2,(h/div)|0);
  flowField.width=pw; flowField.height=ph; // reuse not ideal; use tmp
  if(tmp.width!==pw||tmp.height!==ph){tmp.width=pw;tmp.height=ph;}
  tx.drawImage(out,0,0,pw,ph); const im=tx.getImageData(0,0,pw,ph); fn(im.data,pw,ph); tx.putImageData(im,0,0);
@@ -1861,18 +1863,24 @@ function render(now){
 
   const js=performance.now()-t0;
   if(!S.live && !motionActive()) govern(js);
-  if(S.live && js>420){ autoTune(); fxTier=0.5; autoScale=Math.max(0.6,autoScale*0.8);
-   if(js>1500 && S.breaker){ log("breaker: frame "+js.toFixed(0)+"ms — pausing","warn"); setLive(false); toast("breaker paused"); } }
+  if(js>420){ fxTier=0.5; autoScale=Math.max(0.6,autoScale*0.8); if(S.live) autoTune();
+   if(js>1500 && S.breaker){
+    if(S.live){ log("breaker: frame "+js.toFixed(0)+"ms — pausing","warn"); setLive(false); toast("breaker paused"); }
+    else { const on=S.fx.filter(f=>f.on); while(on.length>4){ on.splice((Math.random()*on.length)|0,1)[0].on=false; } buildFxUI();
+     log("breaker: frame "+js.toFixed(0)+"ms — trimmed FX to "+on.length,"warn"); toast("breaker trimmed FX"); } } }
   lastGood=performance.now();
   if(!firstFrame){ firstFrame=true; log("first frame "+js.toFixed(1)+"ms · grid "+gw+"×"+gh+" · out "+ow+"×oh","ok"); }
   updateHud(gw,gh,js); recDraw();
   if(S.animLayers) compDirty=true;
   if(!recovering && (!S.live || tick%20===0 || js>420)){
    const brk=canvasBroken();
-   if(brk){ recovering=true; log("recover: "+brk+" canvas read back empty — reallocating","warn");
+   if(brk){ recovering=true; log("recover: "+brk+" canvas read back empty — reallocating (mode "+S.outMode+", fx "+S.fx.filter(f=>f.on).length+")","warn");
     if(brk==="comp") comp.width=comp.width;
     if(brk==="out"){ out.width=out.width; grainPat=octx.createPattern(grainCv,"repeat"); }
-    compDirty=true; render(now); recovering=false; }
+    compDirty=true; render(now); recovering=false;
+    const rd=octx.getImageData(Math.max(0,(out.width>>1)-4),Math.max(0,(out.height>>1)-4),8,8).data;
+    let ok=false; for(let i=0;i<rd.length;i+=4){ if(rd[i]||rd[i+1]||rd[i+2]||rd[i+3]){ok=true;break;} }
+    log("recover: out rebuilt "+(ok?"ok":"EMPTY AGAIN"),"warn"); }
   }
  } catch(e){ log("RENDER "+e.message,"err"); console.error(e); }
 }
@@ -2157,6 +2165,12 @@ function chaos(){
  S.fx.forEach(f=>{ f.on=Math.random()<0.4; f.v=20+Math.random()*70; });
  const heavyOn=S.fx.filter(f=>f.on&&HEAVY_FX.indexOf(f.id)>=0);
  while(heavyOn.length>2){ heavyOn.splice((Math.random()*heavyOn.length)|0,1)[0].on=false; }
+ const onAll=S.fx.filter(f=>f.on);
+ const maxOn=IS_IPAD?4:6;
+ while(onAll.length>maxOn){ onAll.splice((Math.random()*onAll.length)|0,1)[0].on=false; }
+ const jsOn=S.fx.filter(f=>f.on&&JS_HEAVY_FX.indexOf(f.id)>=0);
+ while(jsOn.length>1){ jsOn.splice((Math.random()*jsOn.length)|0,1)[0].on=false; }
+ if(IS_IPAD) S.cell=Math.max(2,S.cell);
  S.lmode=["base","drift","party","channel","acid","poltergeist"][(Math.random()*6)|0];
  S.seed=(Math.random()*99999)|0;
  compDirty=true; syncAll(); buildFxUI(); pushHistory(); toast("chaos unleashed");
@@ -2952,6 +2966,8 @@ function shufCY(){ const r=rng32((Math.random()*1e9)|0); for(let i=CY_ORD.length
 function markCy(k){ const ch=$("palChips"); if(!ch)return; const cs=ch.children;
  for(let i=0;i<cs.length;i++) cs[i].classList.toggle("cy", !!k && cs[i].getAttribute("data-k")===k); }
 const HEAVY_FX=["displace","opticalmelt","pxsort","datamosh","radial","warp","echo","kaleido","blur","epsilon","glow","jpegglitch","lick","halftonefx"];
+// per-pixel JS loops (interpreted JS is the slow path on JIT-less WKWebView)
+const JS_HEAVY_FX=["solar","poster","edges","thermal","pxsort","chshift","jpegglitch","databend","snow","lick","stress"];
 function autoTune(){
  for(const id of HEAVY_FX){ const f=S.fx.find(x=>x.id===id); if(f&&f.on){ f.on=false; tuned=true; toast("Auto-tuned: "+FXD[id]+" off"); log("auto-tune off "+FXD[id],"warn"); buildFxUI(); return; } }
  if(S.feedback>0){ S.feedback=0; tuned=true; toast("Auto-tuned: ghost off"); log("auto-tune ghost off","warn"); syncAll(); }
@@ -3292,7 +3308,7 @@ function pwaIcon(){
 }
 
 /* ---------- boot ---------- */
-const CV_BUILD="72.02"; // major.minor build id; minor bumps per sideload build until the next major
+const CV_BUILD="72.03"; // major.minor build id; minor bumps per sideload build until the next major
 function boot(){
  if(IS_IPAD){ S.maxRes=1280; }
  buildMenus(); buildFxUI(); buildPresets(); buildV71Menus(); buildV72Menus(); buildCore();
@@ -3670,7 +3686,9 @@ render=function(now){
  origRender(now);
  const js=performance.now()-t0;
  if(!S.animLayers && !S.parallax && !perLayerMot) compDirty=false;
- if(!S.live && S.autoQ && autoScale>0.6 && js>budgetMs()*2){ autoScale=Math.max(0.6,autoScale*0.9); compDirty=true; kick(); }
+ // kick alone re-renders once at the new scale; setting compDirty here would leak a
+ // perpetual idle loop (loop reschedules while compDirty) and fail idle invariant.
+ if(!S.live && S.autoQ && autoScale>0.6 && js>budgetMs()*2){ autoScale=Math.max(0.6,autoScale*0.9); kick(); }
 };
 /* upstream randomize/chaos/clean/mutate/presets never kick — they relied on the perpetual loop */
 const origSyncAll=syncAll;

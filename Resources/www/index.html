@@ -1691,7 +1691,7 @@ function blendFeedbackIntoGrid(gw,gh){
 let tick=0, rafId=0, lastFrame=0, fpsSmooth=60, frameMs=8, autoScale=1, fxTier=1, strained=false, overN=0, underN=0;
 let firstFrame=false, lastGood=performance.now(), compDirty=true, showHold=false, holdTimer=0;
 let srcKind="test", lastImg=null;
-const MIN_GRID=110, MAX_CELLS=420000;
+const MIN_GRID=110, MAX_CELLS=IS_IPAD?160000:420000;
 
 function budgetMs(){ return (1000/S.targetFps)*0.82; }
 function govern(realMs){
@@ -1745,6 +1745,35 @@ function computeTemporal(){
 function frozen(){ return S.compose && layers.length>0; }
 
 function fitOut(w,h,long){ const s=long/Math.max(w,h,1); return [Math.max(64,Math.round(w*s)), Math.max(64,Math.round(h*s))]; }
+
+/* WKWebView can purge canvas backing stores under memory pressure (LiveContainer);
+   reads then return empty forever until the canvas is reallocated. Detect content-loss
+   between pipeline stages and rebuild the affected canvas. */
+let recovering=false;
+function canvasBroken(){
+ const any=(d)=>{ for(let i=0;i<d.length;i+=4){ if(d[i]||d[i+1]||d[i+2]||d[i+3]) return true; } return false; };
+ if(base.width&&comp.width){
+  const x0=Math.max(0,(comp.width>>1)-4), y0=Math.max(0,(comp.height>>1)-4);
+  if(any(bx.getImageData(x0,y0,8,8).data)&&!any(cx.getImageData(x0,y0,8,8).data)) return "comp";
+ }
+ const g=lastGridImg;
+ if(g&&g.width&&out.width){
+  // purged surfaces read back fully zero (alpha included); opaque black is real content.
+  // transparent-pixels mode: only opaque grid pixels are expected to survive into out.
+  const clearOut=S.outMode==="pixels"&&getPalette().some(c=>c[3]!==undefined&&c[3]<1);
+  const pts=[[.5,.5],[.25,.25],[.75,.25],[.25,.75],[.75,.75]];
+  let gvis=false, oempty=true;
+  for(const p of pts){
+   const gx0=Math.min(g.width-8,Math.max(0,(g.width*p[0]|0)-4)), gy0=Math.min(g.height-8,Math.max(0,(g.height*p[1]|0)-4));
+   if(!gvis){ for(let yy=0;yy<8;yy++)for(let xx=0;xx<8;xx++){ const i=((gy0+yy)*g.width+(gx0+xx))*4; if(clearOut?g.data[i+3]>0:(g.data[i]||g.data[i+1]||g.data[i+2]||g.data[i+3])){gvis=true;break;} } }
+   if(oempty){ const ox0=Math.min(out.width-8,Math.max(0,(out.width*p[0]|0)-4)), oy0=Math.min(out.height-8,Math.max(0,(out.height*p[1]|0)-4));
+    const od=octx.getImageData(ox0,oy0,8,8).data;
+    for(let i=0;i<od.length;i+=4){ if(od[i]||od[i+1]||od[i+2]||od[i+3]){oempty=false;break;} } }
+  }
+  if(gvis&&oempty) return "out";
+ }
+ return null;
+}
 
 function render(now){
  try{
@@ -1838,6 +1867,13 @@ function render(now){
   if(!firstFrame){ firstFrame=true; log("first frame "+js.toFixed(1)+"ms · grid "+gw+"×"+gh+" · out "+ow+"×oh","ok"); }
   updateHud(gw,gh,js); recDraw();
   if(S.animLayers) compDirty=true;
+  if(!recovering && (!S.live || tick%20===0 || js>420)){
+   const brk=canvasBroken();
+   if(brk){ recovering=true; log("recover: "+brk+" canvas read back empty — reallocating","warn");
+    if(brk==="comp") comp.width=comp.width;
+    if(brk==="out"){ out.width=out.width; grainPat=octx.createPattern(grainCv,"repeat"); }
+    compDirty=true; render(now); recovering=false; }
+  }
  } catch(e){ log("RENDER "+e.message,"err"); console.error(e); }
 }
 function applyTrails(){
@@ -3256,7 +3292,7 @@ function pwaIcon(){
 }
 
 /* ---------- boot ---------- */
-const CV_BUILD="72.01"; // major.minor build id; minor bumps per sideload build until the next major
+const CV_BUILD="72.02"; // major.minor build id; minor bumps per sideload build until the next major
 function boot(){
  if(IS_IPAD){ S.maxRes=1280; }
  buildMenus(); buildFxUI(); buildPresets(); buildV71Menus(); buildV72Menus(); buildCore();

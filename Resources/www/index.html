@@ -196,7 +196,7 @@ body.railHidden canvas#out{max-height:82vh}
 <body>
 <header>
  <div class="brand"><div class="dot"></div><b>CHROMA<span>VORE</span></b></div>
- <div class="badge">v72 ✦ FLOW+</div>
+ <div class="badge" id="cvBadge">v72 ✦ FLOW+</div>
  <div class="spacer"></div>
  <div class="hbtns">
   <button id="btnOpen">⬆ Open</button>
@@ -1206,13 +1206,16 @@ function ssUnitPath(shape){
 const shapeMask=mk(), smx=shapeMask.getContext("2d");
 function prepShapeMask(ow,oh){ if(shapeMask.width!==ow||shapeMask.height!==oh){ shapeMask.width=ow; shapeMask.height=oh; }
  smx.setTransform(1,0,0,1,0,0); smx.clearRect(0,0,ow,oh); smx.fillStyle="#fff"; }
-function commitShapeMask(){ octx.save(); octx.globalCompositeOperation="destination-in"; octx.drawImage(shapeMask,0,0); octx.restore(); }
+function commitShapeMask(dw,dh){ octx.save(); octx.globalCompositeOperation="destination-in";
+ if(dw&&dh&&(shapeMask.width!==dw||shapeMask.height!==dh)) octx.drawImage(shapeMask,0,0,dw,dh); else octx.drawImage(shapeMask,0,0);
+ octx.restore(); }
 function drawShapeShifter(img,gw,gh,ow,oh){
- const cw=ow/gw, chh=oh/gh, d=img.data, nb=4;
+ const ds=Math.max(1,Math.ceil(Math.sqrt(gw*gh/50000))), mw=Math.max(2,(ow/ds)|0), mh=Math.max(2,(oh/ds)|0), gw2=Math.max(2,(gw/ds)|0), gh2=Math.max(2,(gh/ds)|0);
+ const cw=mw/gw2, chh=mh/gh2, d=img.data, nb=4;
  const paths=S.ssShapes.map(s=>ssUnitPath(s));
- prepShapeMask(ow,oh);
- for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
-  const i=(y*gw+x)*4, l=(d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114)/255;
+ prepShapeMask(mw,mh);
+ for(let y=0;y<gh2;y++)for(let x=0;x<gw2;x++){
+  const i=((y*ds)*gw+(x*ds))*4, l=(d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114)/255;
   const b=Math.min(nb-1,(l*nb)|0), p=paths[b]; if(!p) continue;
   const sz=Math.max(0.05,S.ssSizes[b]||1), k=Math.min(cw,chh)*sz;
   const cx=x*cw+cw/2, cy=y*chh+chh/2;
@@ -1221,7 +1224,7 @@ function drawShapeShifter(img,gw,gh,ow,oh){
   smx.fill(p);
  }
  smx.setTransform(1,0,0,1,0,0);
- commitShapeMask();
+ commitShapeMask(ow,oh);
 }
 
 /* ---------- palette transparency (DitherBoy 6.9) ---------- */
@@ -1386,7 +1389,7 @@ function opticalMeltFx(src, v){
 function halftoneFxFx(src, v){
  const w=out.width,h=out.height;
  octx.save(); octx.globalCompositeOperation="multiply"; octx.globalAlpha=0.4+v*0.5;
- const gap=Math.max(3, Math.round(8-v*5));
+ const gap=Math.max(3, Math.round(8-v*5), Math.ceil(Math.sqrt(w*h/12000)));
  octx.fillStyle="rgba(0,0,0,0.0)";
  for(let y=0;y<h;y+=gap)for(let x=0;x<w;x+=gap){ const r=gap*0.3*(0.5+v); octx.beginPath(); octx.arc(x,y,r,0,TAU); octx.fillStyle="rgba(255,255,255,0.5)"; octx.fill(); }
  octx.restore();
@@ -1562,7 +1565,13 @@ function drawHex(img){
   octx.closePath(); octx.fill(); }
 }
 /* CRT lab: phosphor persistence + mask + curve + beam + bloom */
-let crtPersist=null;
+let crtPersist=null, crtShadowPat=null;
+function shadowMaskPat(){
+ if(!crtShadowPat){ const c=mk(6,6), x=c.getContext("2d"); x.fillStyle="rgba(0,0,0,0.6)";
+  x.beginPath(); x.arc(1,1,1,0,TAU); x.fill(); x.beginPath(); x.arc(4,4,1,0,TAU); x.fill();
+  crtShadowPat=octx.createPattern(c,"repeat"); }
+ return crtShadowPat;
+}
 function drawCRT(img){
  const w=out.width,h=out.height, pw=img.width, ph=img.height;
  // base RGB subpixel stripes
@@ -1590,7 +1599,7 @@ function drawCRT(img){
  if(S.mask!=="none"){
   octx.save(); octx.globalCompositeOperation="multiply"; octx.globalAlpha=0.55;
   if(S.mask==="aperture"){ octx.fillStyle="#000"; for(let x=0;x<w;x+=3){ octx.fillRect(x,0,1,h); } octx.fillStyle="#fff"; for(let x=1;x<w;x+=3){ octx.fillRect(x,0,2,h); } }
-  else if(S.mask==="shadow"){ octx.fillStyle="rgba(0,0,0,0.6)"; for(let y=0;y<h;y+=3)for(let x=(y%6<3?0:1);x<w;x+=3){ octx.beginPath(); octx.arc(x+1,y+1,1,0,TAU); octx.fill(); } }
+  else if(S.mask==="shadow"){ octx.fillStyle=shadowMaskPat(); octx.fillRect(0,0,w,h); }
   else if(S.mask==="slot"){ octx.fillStyle="rgba(0,0,0,0.55)"; for(let y=0;y<h;y+=4)for(let x=(y%8<4?0:2);x<w;x+=6){ octx.fillRect(x,y,3,2); } }
   octx.restore();
  }
@@ -1654,7 +1663,7 @@ function applyFlowFeedback(){
  // flow warp: draw out into fbA via displacement
  if(S.flow && S.feedback>0){
   // build low-res field
-  const sw=Math.max(8,(w/6)|0), sh=Math.max(8,(h/6)|0);
+  const sw=Math.max(8,(w/10)|0), sh=Math.max(8,(h/10)|0);
   if(flowField.width!==sw||flowField.height!==sh){ flowField.width=sw; flowField.height=sh; }
   const fc=flowField.getContext("2d"); const fld=fc.createImageData(sw,sh); const fd=fld.data;
   const tt=performance.now()*0.0003*(S.flowSpeed/40+0.15), scl=S.flowScale/6, oct=S.flowOct;
@@ -1692,7 +1701,7 @@ function govern(realMs){
  if(frameMs > b*1.05){ overN++; underN=0; if(overN>=4){ overN=0; if(fxTier>0.5){fxTier=0.5;} else if(autoScale>0.6){autoScale=Math.max(0.6,autoScale*0.92);} else {strained=true;} } }
  else if(frameMs < b*0.6){ underN++; overN=0; if(underN>=24){ underN=0; if(autoScale<1)autoScale=Math.min(1,autoScale*1.05); else if(fxTier<1){fxTier=1;} strained=false; } }
  else { overN=0; underN=0; strained=false; }
- if(frameMs>b*2){ hotN++; if(hotN>120){ hotN=0; autoTune(); } } else hotN=0;
+ if(frameMs>b*2){ hotN++; if(hotN>8){ hotN=0; autoTune(); } } else hotN=0;
 }
 
 function computeTemporal(){
@@ -1823,7 +1832,8 @@ function render(now){
 
   const js=performance.now()-t0;
   if(!S.live && !motionActive()) govern(js);
-  if(S.live && js>420){ if(S.breaker){ log("breaker: frame "+js.toFixed(0)+"ms — pausing","warn"); setLive(false); toast("breaker paused"); } }
+  if(S.live && js>420){ autoTune(); fxTier=0.5; autoScale=Math.max(0.6,autoScale*0.8);
+   if(js>1500 && S.breaker){ log("breaker: frame "+js.toFixed(0)+"ms — pausing","warn"); setLive(false); toast("breaker paused"); } }
   lastGood=performance.now();
   if(!firstFrame){ firstFrame=true; log("first frame "+js.toFixed(1)+"ms · grid "+gw+"×"+gh+" · out "+ow+"×oh","ok"); }
   updateHud(gw,gh,js); recDraw();
@@ -1840,16 +1850,17 @@ function applyTrails(){
  octx.save(); octx.globalCompositeOperation="screen"; octx.globalAlpha=0.6; octx.drawImage(fbB,0,0); octx.restore();
 }
 function drawShapeMask(gw,gh,ow,oh){
- const cw=ow/gw, chh=oh/gh;
+ const ds=Math.max(1,Math.ceil(Math.sqrt(gw*gh/50000))), mw=Math.max(2,(ow/ds)|0), mh=Math.max(2,(oh/ds)|0), gw2=Math.max(2,(gw/ds)|0), gh2=Math.max(2,(gh/ds)|0);
+ const cw=mw/gw2, chh=mh/gh2;
  const p=ssUnitPath(S.shape==="circle"?"circle":S.shape==="diamond"?"diamond":"hex");
  const k=Math.min(cw,chh)*(S.shape==="circle"?1:1.1);
- prepShapeMask(ow,oh);
- for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
+ prepShapeMask(mw,mh);
+ for(let y=0;y<gh2;y++)for(let x=0;x<gw2;x++){
   const cx=x*cw+cw/2+(S.shape==="hex"&&y%2?cw*0.5:0), cy=y*chh+chh/2;
   smx.setTransform(k,0,0,k,cx,cy); smx.fill(p);
  }
  smx.setTransform(1,0,0,1,0,0);
- commitShapeMask();
+ commitShapeMask(ow,oh);
 }
 function schedule(){ if(rafId) return; rafId=requestAnimationFrame(loop); }
 function loop(ts){
@@ -2108,6 +2119,8 @@ function chaos(){
  S.hue=(Math.random()*360-180); S.invert=Math.random()<0.3; S.feedback=Math.random()*70; S.fbRot=Math.random()*6;
  S.flow=Math.random()<0.5; S.flowAmt=20+Math.random()*70; S.domainWarp=Math.random()<0.4;
  S.fx.forEach(f=>{ f.on=Math.random()<0.4; f.v=20+Math.random()*70; });
+ const heavyOn=S.fx.filter(f=>f.on&&HEAVY_FX.indexOf(f.id)>=0);
+ while(heavyOn.length>2){ heavyOn.splice((Math.random()*heavyOn.length)|0,1)[0].on=false; }
  S.lmode=["base","drift","party","channel","acid","poltergeist"][(Math.random()*6)|0];
  S.seed=(Math.random()*99999)|0;
  compDirty=true; syncAll(); buildFxUI(); pushHistory(); toast("chaos unleashed");
@@ -2889,7 +2902,7 @@ function onKey(e){
 }
 let wakeLock=null;
 async function reqWake(){ try{ if(navigator.wakeLock && S.live && !wakeLock){ wakeLock=await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release",()=>{ wakeLock=null; }); } }catch(e){} }
-function relWake(){ try{ if(wakeLock){ wakeLock.release(); wakeLock=null; } }catch(e){} }
+function relWake(){ try{ if(wakeLock){ Promise.resolve(wakeLock.release()).catch(()=>{}); wakeLock=null; } }catch(e){} }
 function setLive(v){
  S.live=v; $("tLive").classList.toggle("on",v); $("tLive").textContent=v?"❚❚":"▶";
  if(v){ clockLive=false; lastFrame=0; kick(); reqWake(); log("live on","ok"); }
@@ -2902,7 +2915,7 @@ const PAL_KEYS=Object.keys(PALETTES); let CY_ORD=PAL_KEYS.slice(), cyI=-1, cyN="
 function shufCY(){ const r=rng32((Math.random()*1e9)|0); for(let i=CY_ORD.length-1;i>0;i--){ const j=(r()*(i+1))|0, t=CY_ORD[i]; CY_ORD[i]=CY_ORD[j]; CY_ORD[j]=t; } }
 function markCy(k){ const ch=$("palChips"); if(!ch)return; const cs=ch.children;
  for(let i=0;i<cs.length;i++) cs[i].classList.toggle("cy", !!k && cs[i].getAttribute("data-k")===k); }
-const HEAVY_FX=["displace","opticalmelt","pxsort","datamosh","radial","warp","echo","kaleido","blur","epsilon","glow","jpegglitch","lick"];
+const HEAVY_FX=["displace","opticalmelt","pxsort","datamosh","radial","warp","echo","kaleido","blur","epsilon","glow","jpegglitch","lick","halftonefx"];
 function autoTune(){
  for(const id of HEAVY_FX){ const f=S.fx.find(x=>x.id===id); if(f&&f.on){ f.on=false; tuned=true; toast("Auto-tuned: "+FXD[id]+" off"); log("auto-tune off "+FXD[id],"warn"); buildFxUI(); return; } }
  if(S.feedback>0){ S.feedback=0; tuned=true; toast("Auto-tuned: ghost off"); log("auto-tune ghost off","warn"); syncAll(); }
@@ -3243,9 +3256,11 @@ function pwaIcon(){
 }
 
 /* ---------- boot ---------- */
+const CV_BUILD="72.01"; // major.minor build id; minor bumps per sideload build until the next major
 function boot(){
  if(IS_IPAD){ S.maxRes=1280; }
  buildMenus(); buildFxUI(); buildPresets(); buildV71Menus(); buildV72Menus(); buildCore();
+ $("cvBadge").textContent="v72 ✦ FLOW+ · "+CV_BUILD;
  pwaIcon();
  syncAll();
  drawTestCard();
@@ -3254,7 +3269,7 @@ function boot(){
  buildSeqSteps();
  buildSceneGrid();
  pushHistory();
- log("CHROMAVORE v72 booted · "+ALGOS.length+" engines · "+Object.keys(FXD).length+" FX"+(IS_IPAD?" · iPad mode":""),"ok");
+ log("CHROMAVORE v72 booted · build "+CV_BUILD+" · "+ALGOS.length+" engines · "+Object.keys(FXD).length+" FX"+(IS_IPAD?" · iPad mode":""),"ok");
  log("tip: Random is curated-alive; Chaos is unhinged; Clean restores a legible frame","ok");
  kick();
  // periodic render when not live (for generators/parallax)
